@@ -1,0 +1,275 @@
+\section{Modelo}
+
+\subsection{Parte 1}
+
+\subsubsection{Parámetros}
+
+La Tabla~\ref{tab:ensayos-parametros} muestra los parámetros del modelo y cómo se escriben en el archivo de datos, con el formato del enunciado.
+
+\begin{table}[htbp]
+    \caption{Parámetros del modelo y su formato en el archivo de datos}
+    \label{tab:ensayos-parametros}
+    \small
+    \begin{tabularx}{\textwidth}{@{}llL@{}}
+        \toprule
+        Parámetro & En el \texttt{.dzn} & Significado \\
+        \midrule
+        $\mathcal{A}$ & \texttt{ACTORES} & Conjunto de los $m$ actores, como enumeración, en el orden del archivo \\
+        $e_{a,s} \in \{0, 1\}$ & \texttt{Escenas[a, s]}, $s \le n$ & 1 si el actor $a$ participa en la escena $s$ \\
+        $c_a \ge 0$ & \texttt{Escenas[a, n+1]} & Lo que cobra el actor $a$ por unidad de tiempo en el estudio \\
+        $d_s \ge 1$ & \texttt{Duracion[s]} & Duración de la escena $s$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+El archivo no trae el número de escenas: $n$ es la longitud de \texttt{Duracion}, y $\mathcal{S} = \{1, \dots, n\}$ es el conjunto de escenas. Del mismo modo, las posiciones del orden de ensayo son $\mathcal{P} = \{1, \dots, n\}$. A partir de los datos se calculan los siguientes parámetros derivados, que siguen siendo constantes del problema:
+
+\begin{itemize}
+    \item $S_a = \{ s \in \mathcal{S} : e_{a,s} = 1 \}$: las escenas del actor $a$, y $n_a = \card{S_a}$.
+    \item $D_a = \sum_{s \in S_a} d_s$: el tiempo que el actor $a$ pasa actuando.
+    \item $T = \sum_{s \in \mathcal{S}} d_s$: la duración total de los ensayos.
+    \item $\mathcal{A}^+ = \{ a \in \mathcal{A} : n_a > 0 \}$: los actores que tienen al menos una escena. Un actor sin escenas no va al estudio y no cobra nada.
+    \item $\underline{t}_k$ y $\overline{t}_k$: la suma de las $k-1$ duraciones más cortas y la de las $k-1$ más largas. Acotan el instante en que empieza la posición $k$.
+\end{itemize}
+
+\subsubsection{Variables y dominios}
+
+La Tabla~\ref{tab:ensayos-variables} define las variables. Las variables de decisión son $o$ y $\pi$, que son dos vistas del mismo orden; las demás quedan determinadas por ellas.
+
+\begin{table}[htbp]
+    \caption{Variables del modelo de la Parte~1}
+    \label{tab:ensayos-variables}
+    \small
+    \begin{tabularx}{\textwidth}{@{}llLL@{}}
+        \toprule
+        Variable & En el código & Significado & Dominio \\
+        \midrule
+        $o_k$, $k \in \mathcal{P}$ & \texttt{orden[k]} & Escena que se ensaya en la posición $k$ & $\mathcal{S}$ \\
+        $\pi_s$, $s \in \mathcal{S}$ & \texttt{pos[s]} & Posición en que se ensaya la escena $s$ & $\mathcal{P}$ \\
+        $t_k$, $k \in \{1, \dots, n+1\}$ & \texttt{t[k]} & Instante en que empieza la posición $k$; $t_{n+1}$ es el final de los ensayos & $\{\underline{t}_k, \dots, \overline{t}_k\}$; en particular, $t_1 = 0$ y $t_{n+1} = T$ \\
+        $f_a$, $a \in \mathcal{A}^+$ & \texttt{primero[a]} & Posición de la primera escena del actor $a$ & $\{1, \dots, n - n_a + 1\}$ \\
+        $l_a$, $a \in \mathcal{A}^+$ & \texttt{ultimo[a]} & Posición de la última escena del actor $a$ & $\{n_a, \dots, n\}$ \\
+        $E_a$, $a \in \mathcal{A}^+$ & \texttt{estancia[a]} & Unidades de tiempo que el actor $a$ pasa en el estudio & $\{D_a, \dots, T\}$ \\
+        $Z$ & \texttt{costoTotal} & Costo total que se paga a los actores & $\{\sum_{a} c_a D_a, \dots, \sum_{a \in \mathcal{A}^+} c_a T\}$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Cada dominio excluye valores que se sabe desde el principio que son imposibles. El instante $t_k$ es la suma de las duraciones de $k-1$ escenas distintas, así que está entre la suma de las $k-1$ más cortas y la de las $k-1$ más largas. Un actor con $n_a$ escenas no puede empezar después de la posición $n - n_a + 1$ ni terminar antes de la posición $n_a$. Su estancia nunca es menor que el tiempo que pasa actuando, $D_a$, y por eso el costo nunca es menor que $\sum_a c_a D_a$. Para un actor sin escenas se fijan $f_a = 1$, $l_a = 0$ y $E_a = 0$.
+
+\subsubsection{Restricciones}
+
+\textbf{R1 (cada escena se ensaya exactamente una vez).} El orden es una permutación de las escenas y $\pi$ es su inversa:
+\[
+    \forall k \in \mathcal{P}:\quad \pi_{o_k} = k
+\]
+
+Como $o$ y $\pi$ son inversas, las dos son permutaciones: ninguna escena se repite y ninguna posición queda vacía.
+
+\textbf{R2 (las escenas se ensayan una tras otra, sin pausas).} Cada posición empieza cuando termina la anterior:
+\[
+    t_1 = 0, \qquad \forall k \in \mathcal{P}:\quad t_{k+1} = t_k + d_{o_k}
+\]
+
+\textbf{R3 (llegada y salida de cada actor).} Un actor llega al empezar su primera escena y sale al terminar la última:
+\[
+    \forall a \in \mathcal{A}^+:\quad f_a = \min_{s \in S_a} \pi_s, \qquad l_a = \max_{s \in S_a} \pi_s
+\]
+
+\textbf{R4 (estancia).} El actor $a$ está en el estudio desde el inicio de la posición $f_a$ hasta el final de la posición $l_a$, que es el inicio de la posición $l_a + 1$:
+\[
+    \forall a \in \mathcal{A}^+:\quad E_a = t_{l_a + 1} - t_{f_a}
+\]
+
+Ninguna de estas restricciones está condicionada por los valores de las variables: R1 es una restricción global (\texttt{inverse}), y R2 a R4 usan índices variables (restricciones \texttt{element}) y mínimos y máximos, que los solvers manejan directamente.
+
+\subsubsection{Función objetivo}
+
+Se minimiza el costo total, lo que cobra cada actor por el tiempo que pasa en el estudio:
+\[
+    \min\ Z = \sum_{a \in \mathcal{A}^+} c_a \, E_a
+\]
+
+\subsubsection{Adecuación del modelo}
+
+R1 a R4 y la función objetivo recogen todas las condiciones del enunciado: un orden de ensayo sin repeticiones (R1), escenas seguidas sin pausas (R2) y actores que están en el estudio desde su primera escena hasta su última (R3 y R4), cobrando por todo ese tiempo. El modelo es genérico: no fija el número de actores ni de escenas, y lee los archivos del profesor sin modificarlos. Tres decisiones requieren justificación:
+
+\begin{itemize}
+    \item \textbf{Dos vistas del orden.} El orden se representa a la vez como la escena de cada posición ($o$) y la posición de cada escena ($\pi$). La primera expresa los tiempos (R2); la segunda, la primera y la última escena de cada actor (R3). Unirlas con \texttt{inverse} hace que cada restricción use la vista en la que es más simple.
+    \item \textbf{Tiempos por posición.} Como no hay pausas, el inicio de la posición $k$ es la suma de las duraciones de las escenas anteriores. Calcularlo posición por posición (R2) evita una suma condicional por escena, que necesitaría $n^2$ variables booleanas.
+    \item \textbf{Ejemplo del enunciado.} Con el orden de la tabla, el modelo da a cada actor la estancia que calcula el enunciado; por ejemplo, el actor~3 tiene $f_3 = 2$, $l_3 = 15$ y $E_3 = t_{16} - t_2 = 21 - 2 = 19$. El costo total de ese orden es 972, mientras que el óptimo es 871 (ver Detalles de implementación). El costo óptimo de \texttt{Trivial1.dzn} es 255, el mismo que trae el archivo del profesor.
+\end{itemize}
+
+\subsubsection{Restricciones redundantes}
+
+\textbf{RR1 (la estancia es lo que se actúa más lo que se espera).} La estancia de un actor es la duración de sus escenas más la de las escenas ajenas que se ensayan entre su primera y su última escena:
+\[
+    \forall a \in \mathcal{A}^+:\quad E_a = D_a + \sum_{s \in \mathcal{S} \setminus S_a} d_s \cdot [\, f_a < \pi_s < l_a \,]
+\]
+donde $[\cdot]$ vale 1 si la condición se cumple y 0 si no.
+
+\textit{Por qué es redundante.} Por R2, $t_{l_a+1} - t_{f_a}$ es la suma de las duraciones de las escenas de las posiciones $f_a$ a $l_a$. Por R3, todas las escenas de $a$ están en ese rango; las demás escenas del rango son justamente las ajenas que quedan estrictamente entre $f_a$ y $l_a$. Así, RR1 dice lo mismo que R4.
+
+\textit{Por qué poda.} Con R4 sola, mientras el orden está incompleto el solver solo sabe que $E_a \ge D_a$: la espera de un actor aparece en la cota del costo cuando ya se conoce su última escena. Con RR1, en cuanto una escena ajena $s$ se pone después de la llegada de $a$ y antes de alguna escena pendiente de $a$, la condición $f_a < \pi_s < l_a$ se vuelve verdadera por propagación y $d_s$ se suma a la cota inferior de $E_a$ y, por lo tanto, de $Z$. La cota del costo crece a medida que se construye el orden y las ramas caras se descartan antes. RR1 usa condiciones sobre variables, que la rúbrica pide evitar si hay otra opción; aquí no la hay, porque la espera de un actor depende de qué escenas quedan entre las suyas, y RR1 no es necesaria para la corrección: solo se agrega porque poda (ver Detalles de implementación).
+
+\textbf{RR2 (entre la primera y la última escena de un actor caben todas las suyas).} Las $n_a$ escenas de un actor ocupan posiciones distintas entre $f_a$ y $l_a$:
+\[
+    \forall a \in \mathcal{A}^+:\quad l_a - f_a \ge n_a - 1
+\]
+
+\textit{Por qué es redundante.} Se sigue de R1 y R3: $n_a$ posiciones distintas en el rango $\{f_a, \dots, l_a\}$ requieren que el rango tenga al menos $n_a$ posiciones.
+
+\textit{Por qué se esperaba que podara.} Las restricciones de mínimo y máximo de R3 no saben que las posiciones de las escenas son distintas; RR2 se lo dice directamente.
+
+\textit{Lo que se midió.} RR2 poda poco: reduce los nodos entre 1~\% y 17~\% (ver Detalles de implementación). Se conserva porque es barata y no hace más lento el modelo.
+
+\subsubsection{Ruptura de simetrías}
+
+\textbf{RS1 (inversión del orden).} Si se invierte un orden de ensayo, $o'_k = o_{n+1-k}$, la primera y la última posición de cada actor se reflejan, y entre ellas quedan las mismas escenas. La estancia de cada actor y el costo no cambian; en la Parte~2 tampoco cambian los traslapes ni el cumplimiento de los límites. Por eso, cada orden tiene un gemelo invertido con el mismo valor. Para quedarse con uno de los dos se exige:
+\[
+    \kappa(o_1) < \kappa(o_n)
+\]
+donde $\kappa$ es la clave de desempate, definida en Restricciones de dominancia (para escenas con actores, $\kappa$ ordena por número de escena). Cuando se impone RD1, las escenas sin actores quedan al principio y la inversión se aplica solo al resto del orden: con $v$ escenas sin actores, la restricción es $\kappa(o_{v+1}) < \kappa(o_n)$. Para recuperar las soluciones eliminadas, basta invertir el orden (o el bloque de escenas con actores).
+
+\textbf{RS2 (escenas idénticas).} Dos escenas con el mismo reparto y la misma duración son intercambiables: intercambiarlas no cambia quién está en el estudio en ningún momento. Si $s < s'$ son escenas idénticas consecutivas en su grupo, se exige:
+\[
+    \pi_s < \pi_{s'}
+\]
+
+Para recuperar las soluciones eliminadas se aplican todas las permutaciones de cada grupo de escenas idénticas.
+
+\textbf{Otras simetrías.} Los actores no son variables de decisión, así que dos actores con las mismas escenas no generan soluciones simétricas: el orden es el mismo. Tampoco hay simetría entre escenas que tienen el mismo reparto pero distinta duración, porque intercambiarlas cambia los instantes en que empiezan las escenas que quedan entre ellas. Las instancias del profesor tienen pocas simetrías de este tipo: \enquote{Desenfreno de Pasiones} no tiene escenas idénticas ni escenas sin actores, así que en ella solo actúa RS1.
+
+\subsubsection{Restricciones de dominancia}
+
+Estas restricciones no son redundantes: eliminan soluciones factibles. Pero solo eliminan soluciones que se pueden mejorar o que empatan con otra que se conserva, así que no cambian el valor óptimo.
+
+\textbf{Clave de desempate.} Para desempatar se define $\kappa(s) = s$ si la escena $s$ no tiene actores y $\kappa(s) = n + s$ si los tiene: primero las escenas sin actores y después las demás, cada grupo por número de escena.
+
+\textbf{RD1 (las escenas sin actores van al principio).} Si $s_1 < \cdots < s_v$ son las escenas sin actores:
+\[
+    \forall i \in \{1, \dots, v\}:\quad o_i = s_i
+\]
+
+\textit{Por qué no se pierde el óptimo.} Al principio de los ensayos nadie ha llegado, así que una escena sin actores puesta al principio no le cuesta nada a nadie. Si estaba en otra posición, al moverla deja de estar entre la primera y la última escena de algunos actores: sus estancias bajan o quedan iguales. Por eso el costo no sube, los límites de la Parte~2 se siguen cumpliendo y los traslapes no crecen.
+
+\textbf{RD2 (intercambio de escenas vecinas).} Sean $x = o_k$ y $y = o_{k+1}$ dos escenas vecinas. Si se intercambian, las escenas anteriores y posteriores no cambian de instante ($d_x + d_y$ es el mismo), y solo cambia quién está en el estudio durante esas dos posiciones. Para un actor $a$ sean $L_a = [f_a < k]$ (tiene una escena antes), $R_a = [l_a > k+1]$ (tiene una escena después), $X_a = e_{a,x}$ y $Y_a = e_{a,y}$. El actor está en el estudio durante $x$ y durante $y$, en el orden actual, si
+\[
+    p^x_a = X_a \lor \big(L_a \land (Y_a \lor R_a)\big), \qquad p^y_a = Y_a \lor \big((L_a \lor X_a) \land R_a\big),
+\]
+y, con las escenas intercambiadas (primero $y$, luego $x$), si
+\[
+    q^y_a = Y_a \lor \big(L_a \land (X_a \lor R_a)\big), \qquad q^x_a = X_a \lor \big((L_a \lor Y_a) \land R_a\big).
+\]
+
+Leyendo los valores de verdad como 0 y 1, el costo de esas dos posiciones es $C_{xy} = \sum_a c_a \,(d_x\, p^x_a + d_y\, p^y_a)$ en el orden actual y $C_{yx} = \sum_a c_a \,(d_y\, q^y_a + d_x\, q^x_a)$ con el intercambio. En la Parte~1 se exige:
+\[
+    \forall k \in \{1, \dots, n-1\}:\quad C_{xy} < C_{yx} \ \lor\ \big(C_{xy} = C_{yx} \land \kappa(x) < \kappa(y)\big)
+\]
+
+Es decir, no se deja un par de escenas vecinas que convenga intercambiar, y si el intercambio empata, va primero la de menor clave. La versión de la Parte~2 se presenta en la sección de la Parte~2.
+
+\textbf{Por qué las cuatro restricciones se pueden imponer a la vez.} Entre todas las soluciones óptimas, sea $o^*$ la que tiene la secuencia de claves $(\kappa(o_1), \dots, \kappa(o_n))$ lexicográficamente menor. $o^*$ cumple RS1, RS2, RD1 y RD2 a la vez:
+
+\begin{itemize}
+    \item \textit{RD1.} Sea $i$ la primera posición en que $o^*$ no tiene la $i$-ésima escena sin actores, $s_i$. Las posiciones $1, \dots, i-1$ tienen escenas sin actores, así que nadie ha llegado al empezar la posición $i$. Si se mueve $s_i$ a la posición $i$, la escena no le cuesta nada a nadie y, como se vio arriba, ninguna estancia sube: la nueva solución también es óptima y su secuencia de claves es menor en la posición $i$, una contradicción.
+    \item \textit{RS2.} Si dos escenas idénticas $s < s'$ estuvieran en orden inverso, intercambiarlas daría una solución con el mismo valor y una secuencia de claves menor.
+    \item \textit{RS1.} El orden invertido (o el bloque invertido, con RD1) tiene el mismo valor; si $\kappa(o_{v+1}) > \kappa(o_n)$, el invertido tendría una secuencia de claves menor.
+    \item \textit{RD2.} Si el intercambio de dos vecinas fuera mejor, $o^*$ no sería óptima; si empatara con la de mayor clave delante, el intercambio daría una secuencia de claves menor.
+\end{itemize}
+
+Como $o^*$ satisface todas las restricciones agregadas, ninguna combinación de ellas elimina todas las soluciones óptimas. RD2 es una disyunción condicionada por los valores de las variables, que la rúbrica pide evitar si hay otra opción; aquí no la hay, porque decidir si conviene intercambiar dos escenas depende de quién ya llegó y de quién falta por actuar. Se conserva porque reduce mucho el árbol de búsqueda en la instancia más grande (ver Detalles de implementación).
+
+\subsection{Parte 2}
+
+La Parte~2 usa todo el modelo de la Parte~1 (parámetros, variables, R1 a R4, RR1, RR2, RS1, RS2 y RD1) y agrega lo siguiente.
+
+\subsubsection{Parámetros nuevos}
+
+La Tabla~\ref{tab:ensayos-parametros2} muestra los parámetros nuevos. \texttt{Disponibilidad} tiene una fila por actor, en el orden de \texttt{ACTORES}, con el nombre del actor en la primera columna (el modelo comprueba que coincida). \texttt{Evitar} puede tener cualquier número de filas, incluso ninguna.
+
+\begin{table}[htbp]
+    \caption{Parámetros nuevos de la Parte~2}
+    \label{tab:ensayos-parametros2}
+    \small
+    \begin{tabularx}{\textwidth}{@{}llL@{}}
+        \toprule
+        Parámetro & En el \texttt{.dzn} & Significado \\
+        \midrule
+        $\ell_a \ge 0$ & \texttt{Disponibilidad[a, 2]} & Máximo de unidades de tiempo que el actor $a$ puede pasar en el estudio; 0 significa sin límite \\
+        $(a_p, b_p)$, $p \in \mathcal{Q}$ & \texttt{Evitar[p, 1]}, \texttt{Evitar[p, 2]} & Pares de actores que conviene que pasen juntos en el estudio el menor tiempo posible \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Parámetros derivados: $\overline{E}_a = \min(\ell_a, T)$ si $\ell_a > 0$ y $\overline{E}_a = T$ si no, la estancia máxima de cada actor, y $\overline{W} = \sum_{p \in \mathcal{Q}} \min(\overline{E}_{a_p}, \overline{E}_{b_p})$, una cota del tiempo compartido total.
+
+\subsubsection{Variables nuevas}
+
+La Tabla~\ref{tab:ensayos-variables2} define las variables nuevas. El tiempo que dos actores pasan juntos no puede superar la estancia de ninguno de los dos, y por eso tampoco el límite de ninguno.
+
+\begin{table}[htbp]
+    \caption{Variables nuevas de la Parte~2}
+    \label{tab:ensayos-variables2}
+    \small
+    \begin{tabularx}{\textwidth}{@{}llLL@{}}
+        \toprule
+        Variable & En el código & Significado & Dominio \\
+        \midrule
+        $w_p$, $p \in \mathcal{Q}$ & \texttt{compartido[p]} & Unidades de tiempo que los dos actores del par $p$ están a la vez en el estudio & $\{0, \dots, \min(\overline{E}_{a_p}, \overline{E}_{b_p})\}$; 0 si alguno no tiene escenas \\
+        $W$ & \texttt{tiempoCompartido} & Tiempo compartido total de los pares de \texttt{Evitar} & $\{0, \dots, \overline{W}\}$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Restricciones nuevas}
+
+\textbf{R5 (disponibilidad).} Un actor con límite no pasa en el estudio más tiempo que su límite:
+\[
+    \forall a \in \mathcal{A}^+ \text{ con } \ell_a > 0:\quad E_a \le \ell_a
+\]
+
+La condición $\ell_a > 0$ es sobre un parámetro, no sobre una variable, así que R5 no es una restricción condicionada: MiniZinc solo la genera para los actores con límite, y la convierte en una reducción del dominio de $E_a$. Si un límite es menor que el tiempo que el actor pasa actuando ($\ell_a < D_a$), el problema no tiene solución; el modelo lo avisa y el solver lo reporta como insatisfacible.
+
+\textbf{R6 (tiempo compartido).} El actor $a$ está en el estudio durante las posiciones $f_a$ a $l_a$, es decir, en el intervalo de tiempo $[t_{f_a}, t_{l_a+1})$. Dos actores coinciden en la intersección de sus intervalos, y el tiempo compartido total es la suma sobre los pares:
+\[
+    \forall p \in \mathcal{Q}:\quad w_p = \max\big(0,\ t_{\min(l_{a_p}, l_{b_p}) + 1} - t_{\max(f_{a_p}, f_{b_p})}\big), \qquad W = \sum_{p \in \mathcal{Q}} w_p
+\]
+
+Si los intervalos no se cruzan, $\min(l_{a_p}, l_{b_p}) + 1 \le \max(f_{a_p}, f_{b_p})$, la resta es menor o igual que cero (porque $t$ crece con la posición) y $w_p = 0$. Igual que R1 a R4, R6 usa índices variables, mínimos y máximos, sin restricciones condicionadas.
+
+\subsubsection{Función objetivo}
+
+El enunciado pide que el tiempo compartido sea el menor posible, \enquote{pero tenga en cuenta que la prioridad es reducir costo}. Es un objetivo lexicográfico: primero se minimiza $Z$ y, entre los órdenes de costo mínimo, se minimiza $W$. Se implementa con un solo número:
+\[
+    \min\ Z \cdot M + W, \qquad M = \overline{W} + 1
+\]
+
+\textit{Por qué es equivalente.} Como $0 \le W \le \overline{W} < M$, si un orden tiene $Z < Z'$, entonces $Z \cdot M + W \le Z \cdot M + \overline{W} < (Z + 1) \cdot M \le Z' \cdot M + W'$: bajar el costo en una unidad siempre vale más que cualquier cambio del tiempo compartido. Si $Z = Z'$, decide $W$. MiniZinc 2.9 trae una anotación para objetivos jerárquicos (\texttt{goal\_hierarchy}), pero está en la biblioteca experimental; la suma ponderada funciona con cualquier solver. El modelo comprueba que $Z \cdot M + W$ cabe en un entero de 32 bits, que es el límite de Gecode.
+
+\subsubsection{Adecuación del modelo}
+
+\begin{itemize}
+    \item \textbf{Tiempo compartido.} Se interpreta como la suma, sobre los pares de \texttt{Evitar}, del tiempo en que los dos actores están a la vez en el estudio. Con esta lectura, el óptimo de \texttt{Trivial2.dzn} es costo 450 y tiempo compartido 6, los mismos valores que trae el archivo del profesor, y el orden de ese archivo da exactamente esos dos valores.
+    \item \textbf{Límite de disponibilidad.} Se compara con la estancia completa del actor, incluido el tiempo que espera, porque el enunciado habla del \enquote{máximo número de unidades de tiempo en el estudio}. El archivo del profesor confirma esta lectura: en \texttt{Trivial2.dzn}, los actores con límite actúan 3, 7 y 10 unidades de tiempo, con límites 5, 8 y 10, así que un límite sobre el tiempo de actuación no obligaría a nada y el óptimo sería el mismo que sin límites, 431, y no 450.
+    \item \textbf{Los límites cambian el óptimo.} En \texttt{Trivial2.dzn}, sin los límites el costo mínimo sería 431; con ellos es 450, y solo 4 de los 720 órdenes posibles los cumplen. En \enquote{Desenfreno de Pasiones}, ningún orden de costo 871 cumple los límites, porque el óptimo de la Parte~2 tiene costo 880; por ejemplo, en el orden óptimo de la Parte~1 que da la programación dinámica, el actor~7 pasaría 7 unidades de tiempo en el estudio y su límite es 5.
+    \item \textbf{Pares repetidos.} Si un par aparece dos veces en \texttt{Evitar}, su tiempo compartido se cuenta dos veces, porque cada fila del archivo es un par que se quiere evitar.
+\end{itemize}
+
+\subsubsection{Redundantes, simetrías y dominancia en la Parte 2}
+
+RR1 y RR2 siguen siendo redundantes, porque no dependen de los límites ni de los pares. RS1, RS2 y RD1 siguen siendo válidas: invertir el orden o intercambiar escenas idénticas no cambia ninguna estancia ni ningún traslape, y mover una escena sin actores al principio no aumenta ninguna estancia ni ningún traslape, así que respeta los límites.
+
+RD2 sí cambia, porque un intercambio que abarata el ensayo puede alargar la estancia de un actor con límite. Con las mismas $p$ y $q$ de la Parte~1, el intercambio de las posiciones $k$ y $k+1$ cambia la estancia de cada actor en $\Delta_a = (d_y\, q^y_a + d_x\, q^x_a) - (d_x\, p^x_a + d_y\, p^y_a)$, y el tiempo compartido de esas dos posiciones es
+\[
+    W_{xy} = \sum_{p \in \mathcal{Q}} \big(d_x\,[p^x_{a_p} \land p^x_{b_p}] + d_y\,[p^y_{a_p} \land p^y_{b_p}]\big)
+\]
+en el orden actual, y $W_{yx}$ (con $q$ en lugar de $p$) con el intercambio. Con $O_{xy} = C_{xy} \cdot M + W_{xy}$ y $O_{yx} = C_{yx} \cdot M + W_{yx}$, se exige:
+\[
+    \forall k \in \{1, \dots, n-1\}:\quad \lnot F_k \ \lor\ O_{xy} < O_{yx} \ \lor\ \big(O_{xy} = O_{yx} \land \kappa(x) < \kappa(y)\big)
+\]
+donde
+\[
+    F_k = \bigwedge_{a \,:\, \ell_a > 0} E_a + \Delta_a \le \ell_a
+\]
+dice que el orden intercambiado respeta todos los límites. Es decir, un par de vecinas solo se descarta si el intercambio es factible y mejor (o igual, con la escena de menor clave detrás). La demostración de la solución $o^*$ de la Parte~1 vale igual, tomando como óptimas las soluciones factibles con el menor valor de $Z \cdot M + W$.

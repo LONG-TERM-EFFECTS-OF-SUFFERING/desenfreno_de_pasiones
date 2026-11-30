@@ -1,0 +1,3 @@
+instancia,parte,impl,estrategia,solver,estado,costo,compartido,tiempo_compilacion_s,tiempo_s,nodos,fallos,profundidad
+Desenfreno2,1,6,4,gecode,optimo,871,,0.123012,350.734,34688322,17344032,73
+Desenfreno2,1,7,4,gecode,optimo,871,,0.165191,88.6347,1752331,876092,67

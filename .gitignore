@@ -1,0 +1,36 @@
+# LaTeX build artifacts
+*.aux
+*.bcf
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+*.xml
+
+# latexindent backups and check-mode temp files
+*.bak
+*.bak[0-9]
+*.tmp.bak
+*.tmp.tex
+
+# minted shell-escape cache
+/_minted-*/
+/_minted/
+
+# latexmk output directory
+/build/
+
+# Local notes or extracted source references
+/sources.md
+
+# Deliverable zip for the teacher
+/dist/
+
+# Python cache and the exact DP binary (built with gcc -O2 -o dp_exacto dp_exacto.c)
+__pycache__/
+/scr/verificacion/dp_exacto

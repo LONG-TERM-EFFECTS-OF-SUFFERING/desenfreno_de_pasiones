@@ -1,0 +1,103 @@
+\section{Detalles de implementación}
+
+\textbf{Archivos.} El modelo está en tres archivos. \texttt{Comun.mzn} tiene los parámetros, las variables, R1 a R4, las restricciones redundantes, la ruptura de simetrías, RD1, las piezas de RD2 y las estrategias de búsqueda. \texttt{Parte1.mzn} y \texttt{Parte2.mzn} lo incluyen; cada uno agrega su versión de RD2, su función objetivo y su salida, y \texttt{Parte2.mzn} agrega además los parámetros, las variables y las restricciones nuevas. Así, las dos partes comparten exactamente el mismo núcleo, y un cambio en él se aplica a las dos.
+
+\textbf{Lectura de los datos.} El modelo lee los archivos del profesor sin cambios. \texttt{ACTORES} se declara como enumeración y las filas de \texttt{Escenas} se indexan por actor. \texttt{Disponibilidad} mezcla nombres de actores y números en una misma matriz; MiniZinc 2.9.3 la acepta convirtiendo cada nombre en su número de orden, pero imprime en la salida de errores un aviso de que esa conversión implícita es una función obsoleta. El aviso no afecta el resultado y no se puede evitar sin cambiar el formato de entrada. \texttt{Parte1.mzn} no acepta los archivos de la Parte~2, porque MiniZinc rechaza datos que el modelo no declara (\texttt{Disponibilidad} y \texttt{Evitar}).
+
+\textbf{Dominios ajustados.} Cada variable recibe su propio dominio a partir de los datos, como se describe en Variables y dominios. Por ejemplo, en \enquote{Desenfreno de Pasiones} la estancia del actor~6 queda en $\{7, \dots, 27\}$ en la Parte~1 y en $\{7, \dots, 10\}$ en la Parte~2, por su límite.
+
+\textbf{Validación de los datos.} Las aserciones rechazan datos inválidos: un \texttt{Duracion} vacío, filas de \texttt{Escenas} sin exactamente $n + 1$ columnas, valores distintos de 0 y 1 en las escenas, costos negativos y duraciones menores que 1. En la Parte~2 también rechazan una fila de \texttt{Disponibilidad} fuera de orden, un límite negativo y un par de \texttt{Evitar} con el mismo actor dos veces. Si un límite es menor que lo que duran las escenas del actor, el modelo no se detiene: imprime un aviso y deja que el solver reporte que no hay solución. Así se distingue un archivo mal escrito de una instancia sin solución.
+
+\textbf{Implementaciones.} Como en los talleres, el modelo tiene dos parámetros de experimentación que se pasan con \texttt{-D}: \texttt{impl}, que elige la implementación, y \texttt{strategy}, que elige la estrategia de búsqueda. Los dos son opcionales: si no se dan, se usan \texttt{impl}~7 y \texttt{strategy}~4, de modo que \texttt{minizinc Parte1.mzn datos/Trivial1.dzn} funciona sin más. Cada valor de \texttt{impl} agrega un solo elemento al anterior (Tabla~\ref{tab:ensayos-impl}), así que la diferencia entre dos valores consecutivos mide el efecto de ese elemento.
+
+\begin{table}[htbp]
+    \caption{Implementaciones del modelo}
+    \label{tab:ensayos-impl}
+    \small
+    \begin{tabularx}{\textwidth}{@{}cLLL@{}}
+        \toprule
+        \texttt{impl} & Contenido & Ventaja & Desventaja \\
+        \midrule
+        1 & R1 a R4 (y R5 y R6 en la Parte~2) & Modelo mínimo, sin restricciones condicionadas & La cota del costo no ve la espera hasta el final \\
+        2 & \texttt{impl} 1 + RR1 & La espera entra en la cota del costo a medida que se construye el orden & Una variable booleana por actor y escena ajena \\
+        3 & \texttt{impl} 2 + RR2 & Barata & Poda poco (entre 1~\% y 17~\% menos nodos) \\
+        4 & \texttt{impl} 3 + RS1 & Descarta la mitad simétrica de los órdenes & En una instancia, 7~\% más nodos \\
+        5 & \texttt{impl} 4 + RS2 & Menos nodos si hay escenas idénticas & Ninguna \\
+        6 & \texttt{impl} 5 + RD1 & Fija las escenas sin actores & Ninguna \\
+        7 & \texttt{impl} 6 + RD2 & Descarta los órdenes que mejoran al intercambiar dos escenas vecinas & Disyunciones; más trabajo por nodo \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Estrategia de las mediciones.} El parámetro \texttt{strategy} elige la estrategia de búsqueda; las estrategias se describen y comparan en La búsqueda. Todas las corridas de esta sección usan la estrategia~4, que llena las posiciones desde los dos extremos del orden ($1, n, 2, n-1, \dots$), con la escena de menor número primero. Construir el orden desde los dos extremos ayuda porque fija antes la llegada y la salida de más actores: el costo de un actor que ya tiene escenas en los dos extremos no depende del orden de las escenas que faltan \parencite{garciadelabanda2011}.
+
+\textbf{Efecto de cada elemento.} Para medir cada elemento se usaron 14 instancias construidas con ese fin (script \texttt{generar\_experimentos.py}), distintas de las instancias de pruebas: copias de los cuatro archivos distintos del profesor (\texttt{Trivial1}, \texttt{Desenfreno2}, \texttt{Trivial2} y \texttt{Desenfreno4}), nueve instancias aleatorias de 11 a 13 escenas y 6 o 7 actores, y una instancia sin solución. Algunas aleatorias tienen escenas idénticas o escenas sin actores, para medir RS2 y RD1, y las de la Parte~2 tienen límites que cambian el óptimo y entre 3 y 4 pares de \texttt{Evitar}. El óptimo exacto de cada instancia se calculó aparte con programación dinámica (ver Verificación de la corrección, más abajo). Se siguió el protocolo de los talleres: Gecode 6.3.0 \parencite{gecode}, estrategia~4, 60~s por corrida y dos corridas a la vez en un mismo equipo. La Tabla~\ref{tab:ensayos-ablacion} muestra los nodos necesarios para encontrar el óptimo y demostrar que lo es.
+
+\begin{table}[htbp]
+    \caption{Nodos para demostrar el óptimo con cada implementación (Gecode, estrategia 4)}
+    \label{tab:ensayos-ablacion}
+    \small
+    \begin{tabular}{@{}lrrrrrrr@{}}
+        \toprule
+        Instancia & \texttt{impl} 1 & \texttt{impl} 2 & \texttt{impl} 3 & \texttt{impl} 4 & \texttt{impl} 5 & \texttt{impl} 6 & \texttt{impl} 7 \\
+        \midrule
+        \texttt{exp1\_01} & 15 & 13 & 13 & 13 & 15 & 19 & 23 \\
+        \texttt{exp1\_03} & 26\,886 & 8\,908 & 8\,825 & 5\,879 & 5\,879 & 5\,879 & 3\,955 \\
+        \texttt{exp1\_04} & 223\,187 & 63\,614 & 56\,512 & 43\,592 & 43\,592 & 43\,592 & 17\,255 \\
+        \texttt{exp1\_05} & 1\,389\,077 & 392\,977 & 367\,425 & 261\,831 & 261\,831 & 261\,831 & 40\,822 \\
+        \texttt{exp1\_06} & 84\,956 & 42\,876 & 41\,664 & 21\,458 & 8\,838 & 8\,838 & 19\,919 \\
+        \texttt{exp1\_07} & 78\,947 & 19\,075 & 16\,049 & 17\,236 & 10\,858 & 762 & 833 \\
+        \texttt{exp1\_08} & 249\,449 & 37\,894 & 34\,658 & 28\,207 & 17\,907 & 1\,517 & 2\,103 \\
+        \midrule
+        \texttt{exp2\_01} & 49 & 29 & 25 & 9 & 9 & 9 & 9 \\
+        \texttt{exp2\_03} & 26\,163 & 13\,719 & 12\,941 & 9\,275 & 6\,651 & 6\,651 & 5\,331 \\
+        \texttt{exp2\_04} & 86\,691 & 13\,771 & 12\,943 & 6\,481 & 6\,481 & 6\,481 & 6\,435 \\
+        \texttt{exp2\_05} & 79\,059 & 23\,853 & 19\,867 & 10\,695 & 7\,585 & 4\,673 & 1\,671 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Las instancias \texttt{exp1\_*} son de la Parte~1 y las \texttt{exp2\_*} de la Parte~2. \texttt{exp1\_01} y \texttt{exp2\_01} son \texttt{Trivial1} y \texttt{Trivial2}; \texttt{exp1\_03} a \texttt{exp1\_05} son aleatorias de 11, 12 y 13 escenas; \texttt{exp1\_06} tiene tres pares de escenas idénticas; \texttt{exp1\_07} y \texttt{exp1\_08} tienen dos escenas sin actores y dos pares de escenas idénticas; \texttt{exp2\_03} y \texttt{exp2\_05} tienen un par de escenas idénticas, y \texttt{exp2\_05} también una escena sin actores. En la instancia sin solución (\texttt{exp2\_06}), MiniZinc detecta que no hay solución al compilar, con todas las implementaciones, porque el límite del actor queda por debajo del dominio de su estancia. De la tabla se concluye lo siguiente:
+
+\begin{enumerate}
+    \item \textbf{RR1 es el elemento que más ayuda en general.} Reduce los nodos entre 1,9 y 6,6 veces en todas las instancias no triviales, de las dos partes.
+    \item \textbf{RR2 poda poco:} entre 1~\% y 17~\% menos nodos.
+    \item \textbf{RS1 reduce los nodos entre 1,2 y 2,0 veces} en las instancias aleatorias, salvo en \texttt{exp1\_07}, donde aumentan 7~\%. La inversión descarta la mitad de los órdenes, pero también cambia qué soluciones encuentra primero la búsqueda.
+    \item \textbf{RS2 y RD1 solo actúan donde existe lo que rompen, como se esperaba.} RS2 reduce los nodos entre 1,4 y 2,4 veces en las instancias aleatorias con escenas idénticas, y RD1 entre 12 y 14 veces en \texttt{exp1\_07} y \texttt{exp1\_08} (dos escenas sin actores cada una) y 1,6 veces en \texttt{exp2\_05} (una). En las demás instancias aleatorias el número de nodos no cambia. En las dos instancias del profesor, que se resuelven en menos de 50 nodos, las diferencias son de unos pocos nodos.
+    \item \textbf{RD2 ayuda en la mayoría de las instancias, pero tiene un costo.} Reduce los nodos entre 1,5 y 6,4 veces en \texttt{exp1\_03} a \texttt{exp1\_05}, 1,25 veces en \texttt{exp2\_03} y 2,8 veces en \texttt{exp2\_05}, y casi no cambia \texttt{exp2\_04}; en cambio, los aumenta hasta 2,3 veces en \texttt{exp1\_06} a \texttt{exp1\_08}. Una restricción de dominancia solo quita soluciones, pero cambia el orden en que la búsqueda encuentra las que quedan: con RD2, la primera solución que encuentra la búsqueda es peor (costo 4\,248 frente a 3\,751 en \texttt{exp1\_06} y 2\,117 frente a 1\,848 en \texttt{exp1\_08}, como muestra la opción \texttt{-i}, que imprime cada solución), así que la ramificación y acotamiento poda menos al principio. Además, cada nodo cuesta unas 4 veces más: en el mismo equipo, \texttt{exp1\_05} pasa de 9 a 40~$\mu$s por nodo. Aun así, RD2 es lo único que acerca a Gecode al óptimo en \enquote{Desenfreno de Pasiones} (Tabla~\ref{tab:ensayos-desenfreno}), y por eso \texttt{impl}~7 es la implementación por defecto.
+\end{enumerate}
+
+\begin{table}[htbp]
+    \caption{Mejor solución en \enquote{Desenfreno de Pasiones} en 60~s (Gecode, estrategia 4)}
+    \label{tab:ensayos-desenfreno}
+    \small
+    \begin{tabular}{@{}lrrrrr@{}}
+        \toprule
+                      & \multicolumn{2}{c}{Parte~1} & \multicolumn{3}{c}{Parte~2}                                          \\
+        \cmidrule(lr){2-3} \cmidrule(l){4-6}
+        \texttt{impl} & Costo                       & Nodos                       & Costo   & Tiempo compartido & Nodos        \\
+        \midrule
+        1             & 1\,043                      & 15\,145\,594                & 1\,028  & 52                & 11\,058\,515 \\
+        2             & 1\,028                      & 7\,311\,034                 & 978     & 52                & 6\,329\,691  \\
+        3             & 1\,028                      & 7\,605\,880                 & 968     & 46                & 6\,213\,673  \\
+        4             & 1\,028                      & 7\,538\,652                 & 968     & 46                & 6\,100\,563  \\
+        5             & 1\,028                      & 7\,659\,884                 & 968     & 46                & 6\,169\,205  \\
+        6             & 1\,028                      & 7\,551\,970                 & 968     & 46                & 6\,142\,659  \\
+        7             & 885                         & 1\,312\,644                 & 880     & 37                & 914\,249     \\
+        \midrule
+        Óptimo exacto & 871                         &                             & 880     & 37                &              \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Límites del modelo con Gecode.} Ninguna implementación demuestra el óptimo de \enquote{Desenfreno de Pasiones} en 60~s; la Tabla~\ref{tab:ensayos-desenfreno} muestra la mejor solución encontrada y los nodos explorados hasta el límite. El óptimo exacto, calculado con programación dinámica, es 871 en la Parte~1 y costo 880 con tiempo compartido 37 en la Parte~2. Con \texttt{impl}~7, Gecode queda a 1,6~\% del óptimo en la Parte~1 y encuentra el óptimo de la Parte~2, pero no demuestra que lo es. Con un límite de 10~minutos, en cambio, Gecode sí demuestra el óptimo de las dos partes (archivos \texttt{desenfreno\_600s\_parte1.csv} y \texttt{desenfreno\_600s\_parte2.csv}): con \texttt{impl}~7 tarda 89~s y explora $1\,752\,331$ nodos en la Parte~1, y 76~s y $1\,099\,128$ nodos en la Parte~2; sin RD2 (\texttt{impl}~6) necesita 351~s y $34\,688\,322$ nodos, y 319~s y $26\,089\,136$ nodos. En la instancia más grande, RD2 reduce el árbol entre 20 y 24 veces y el tiempo unas 4 veces.
+
+La diferencia con la programación dinámica tiene una explicación: el costo de ensayar una escena depende del conjunto de escenas ya ensayadas, no de su orden. La programación dinámica resuelve cada conjunto una sola vez (hay $2^{20}$, cerca de un millón), mientras que la búsqueda en árbol puede pasar por el mismo conjunto en muchos órdenes distintos: hasta $k!$ órdenes para las primeras $k$ escenas. RD2 descarta parte de esos órdenes repetidos, y por eso es la que más ayuda en la instancia más grande.
+
+\textbf{Verificación de la corrección.} Para comprobar que el modelo resuelve el problema del enunciado, y no solo que es coherente consigo mismo, se escribieron solucionadores independientes en Python que no usan MiniZinc (\texttt{referencia.py}): una programación dinámica sobre conjuntos de escenas para la Parte~1 y una búsqueda exhaustiva de todos los órdenes para la Parte~2. Se generaron 150 instancias pequeñas aleatorias por parte (de 3 a 8 escenas en la Parte~1, de 3 a 7 en la Parte~2, y de 2 a 5 actores), con escenas sin actores, escenas idénticas, actores sin escenas, límites de disponibilidad (algunos imposibles de cumplir) y hasta tres pares de \texttt{Evitar}; 16 de las instancias de la Parte~2 no tienen solución. Cada instancia se corrió con las 7 implementaciones y las 4 estrategias (script \texttt{verificar\_optimo.py}): $4\,200$ corridas por parte, $8\,400$ en total. Todas demostraron el óptimo, o que no hay solución, y coincidieron con la referencia en el costo y, en la Parte~2, en el tiempo compartido. Además, el orden impreso, evaluado por separado, da el costo y el tiempo compartido impresos y respeta los límites. Esto confirma empíricamente que la ruptura de simetrías y las restricciones de dominancia nunca eliminan todas las soluciones óptimas.
+
+Para las instancias grandes se escribió también una programación dinámica en C (\texttt{dp\_exacto.c}), que agrega al estado el tiempo que lleva esperando cada actor con límite y da los óptimos de \enquote{Desenfreno de Pasiones} en segundos. Sus óptimos coinciden con los que demuestra Gecode en las 14 instancias de experimentos (en \enquote{Desenfreno de Pasiones}, con el límite de 10~minutos). El óptimo de la Parte~1 coincide además con el valor publicado: \enquote{Desenfreno de Pasiones} es la instancia Film1 de CSPLib, cuyo costo mínimo de espera es $14\,600$ con los costos sin dividir entre 100 \parencite{csplib039,garciadelabanda2011}, es decir, 146 en las unidades del archivo. Como lo que se paga por el tiempo en que los actores actúan no depende del orden ($\sum_a c_a D_a = 725$), el costo mínimo es $725 + 146 = 871$.
+
+Con los archivos del profesor, el modelo da costo 255 en \texttt{Trivial1.dzn} y costo 450 con tiempo compartido 6 en \texttt{Trivial2.dzn}, los mismos valores que traen los archivos. Los órdenes pueden diferir: \texttt{Trivial1} tiene 24 órdenes óptimos, y en \texttt{Trivial2} el modelo da $[3, 4, 6, 2, 1, 5]$ en lugar de $[4, 3, 6, 2, 1, 5]$ porque las escenas 3 y 4 son idénticas y RS2 pone primero la de menor número.
+
+\textbf{Salida.} El modelo imprime exactamente el formato de los archivos del profesor: \texttt{Orden de las Escenas: [...]} y \texttt{Costo: ...}, y en la Parte~2 también \texttt{Tiempo Compartido: ...}. MiniZinc termina cada solución con \verb|----------|; si al final aparece \texttt{==========}, el solver demostró que la última es óptima, y si no, es la mejor que encontró en el tiempo límite. Por defecto solo se imprime la mejor solución; con la opción \texttt{-i} se imprime también cada solución intermedia. Para escribir la salida en un archivo de texto, como pide el enunciado, se usa la opción \texttt{-o} de MiniZinc: \texttt{minizinc Parte1.mzn datos/Desenfreno2.dzn -o salida.txt}.

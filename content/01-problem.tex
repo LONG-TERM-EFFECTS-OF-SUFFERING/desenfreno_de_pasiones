@@ -1,0 +1,14 @@
+\section{Descripción del problema}
+
+Una telenovela tiene $n$ escenas que se deben ensayar una tras otra, en cualquier orden. Cada escena $s$ dura $d_s$ unidades de tiempo y en ella participa un subconjunto de los actores. A cada actor $a$ se le paga $c_a$ por cada unidad de tiempo que pasa en el estudio, y un actor debe estar presente desde que empieza la primera escena en la que participa hasta que termina la última. Por eso, entre esas dos escenas el actor cobra también mientras espera las escenas en las que no actúa. El problema consiste en encontrar el orden de ensayo que minimiza el costo total que se paga a los actores.
+
+Por ejemplo, en la telenovela \enquote{Desenfreno de Pasiones} del enunciado (20 escenas y 8 actores), si las escenas se ensayan en el orden de la tabla, el actor~3 debe estar en el estudio desde la escena~2 hasta la~15, es decir, 19 unidades de tiempo, y cobra $19 \times 5 = 95$. Esta instancia es el problema Film1 de la biblioteca CSPLib \parencite{csplib039}, tomado de la película \textit{Mob Story} que estudian \textcite{cheng1993}; en la literatura, el problema se conoce como \textit{talent scheduling} \parencite{garciadelabanda2011}.
+
+La Parte~2 agrega dos condiciones:
+
+\begin{enumerate}
+    \item \textbf{Disponibilidad.} Algunos actores imponen un máximo de unidades de tiempo en el estudio; un límite de 0 significa que el actor no tiene límite.
+    \item \textbf{Actores que se quieren evitar.} Para ciertos pares de actores, el tiempo que pasan juntos en el estudio debe ser el menor posible, pero la prioridad sigue siendo reducir el costo.
+\end{enumerate}
+
+La entrada es un archivo \texttt{.dzn} con el conjunto \texttt{ACTORES}, la matriz \texttt{Escenas} (una fila por actor, con un 1 en las escenas en que participa y su costo por unidad de tiempo en la última columna) y el arreglo \texttt{Duracion}; en la Parte~2 se agregan \texttt{Disponibilidad} y \texttt{Evitar}. La salida es el orden de las escenas y el costo, y en la Parte~2 también el tiempo compartido por los pares de \texttt{Evitar}.
