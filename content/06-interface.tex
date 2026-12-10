@@ -1,3 +1,22 @@
 \section{Interfaz}
 
-% TODO (Persona B): la interfaz de entrada y salida: abrir un .dzn, correr el modelo, escribir el .txt de salida y dibujar el orden de las escenas.
+Se implementó una interfaz gráfica de escritorio en Python~3 utilizando exclusivamente la biblioteca estándar (\texttt{tkinter}), alojada en \texttt{scr/interfaz.py}, sin dependencias externas adicionales. La interfaz cubre todo el flujo requerido por el enunciado: lectura de archivos de entrada, ejecución del modelo correspondiente en MiniZinc, exportación del resultado en texto plano y visualización gráfica del cronograma de ensayos para verificar que la solución satisface las restricciones.
+
+\subsection{Lectura de datos y ejecución de MiniZinc}
+
+Al abrir un archivo \texttt{.dzn}, la interfaz analiza los parámetros \texttt{ACTORES}, \texttt{Escenas} y \texttt{Duracion}, e identifica automáticamente si se trata de una instancia de la Parte~1 o de la Parte~2 según la presencia de \texttt{Disponibilidad} o \texttt{Evitar}. El usuario puede seleccionar el solver (\texttt{gecode} o \texttt{chuffed}), el nivel de implementación (\texttt{impl} de 1 a 7), la estrategia de búsqueda (\texttt{strategy} de 1 a 4), el límite de tiempo en segundos y la opción de soluciones intermedias (\texttt{-i}).
+
+La invocación a \texttt{minizinc} se realiza en un hilo secundario para mantener la ventana receptiva, leyendo únicamente el flujo de salida estándar (\texttt{stdout}). Esta decisión evita que las advertencias de deprecación emitidas en \texttt{stderr} por la mezcla de tipos de \texttt{Disponibilidad} en la Parte~2 interfieran con el análisis del resultado. El analizador toma el último bloque \texttt{Orden de las Escenas} impreso, extrae el costo y el tiempo compartido, y verifica la marca \texttt{==========} para distinguir entre una solución óptima demostrada y una mejor solución encontrada antes del tiempo límite, así como \texttt{=====UNSATISFIABLE=====} para instancias sin solución.
+
+\subsection{Salida en texto y visualización del cronograma}
+
+El botón de guardado genera un archivo \texttt{.txt} con el formato normalizado de \texttt{Trivial1.dzn} y \texttt{Trivial2.dzn} (\texttt{Orden de las Escenas}, \texttt{Costo} y, en la Parte~2, \texttt{Tiempo Compartido}, junto con las marcas de solución y optimalidad).
+
+Para comprobar visualmente la validez del plan obtenido, la interfaz dibuja un cronograma tipo Gantt sobre un lienzo desplazable:
+
+\begin{itemize}
+    \item En la cabecera se muestran las escenas en el orden asignado $o_1, \dots, o_n$ con un ancho proporcional a su duración $d_{o_k}$ y los instantes de inicio y fin $t_k$. Las escenas sin actores se distinguen visualmente.
+    \item Cada actor ocupa una fila con bloques azules en las escenas donde actúa y bloques ámbar en las escenas ajenas donde permanece esperando entre su primera y su última escena.
+    \item A la derecha de cada fila se muestra la estancia total $E_a$, el tiempo de espera, el costo individual $c_a E_a$ y, en la Parte~2, la comprobación frente a su límite $\ell_a$.
+    \item Al pie del diagrama se contrastan las sumas recalculadas de costo total y de traslape de cada par en \texttt{Evitar} contra los valores reportados por MiniZinc.
+\end{itemize}

@@ -1,0 +1,10 @@
+instancia,parte,impl,estrategia,solver,estado,costo,compartido,tiempo_compilacion_s,tiempo_s,nodos,fallos,profundidad
+Parte2_01,2,7,4,gecode,optimo,230,0,0.233932,0.0006556,41,20,6
+Parte2_02,2,7,4,gecode,optimo,154,2,0.23499,0.0005701,15,7,3
+Parte2_03,2,7,4,gecode,insat,,,0.216617,,,,
+Parte2_04,2,7,4,gecode,insat,,,0.231196,0.0003252,5,3,1
+Parte2_05,2,7,4,gecode,optimo,138,0,0.269803,0.0013476,35,14,7
+Parte2_06,2,7,4,gecode,optimo,184,7,0.282228,0.0018063,99,49,9
+Parte2_07,2,7,4,gecode,optimo,420,19,0.281063,0.0333142,1631,809,23
+Parte2_08,2,7,4,gecode,optimo,843,11,0.302514,4.33983,96531,48256,51
+Parte2_09,2,7,4,gecode,sat,1004,10,0.314002,59.6827,1411616,705792,89

@@ -1,0 +1,15 @@
+ACTORES = {Actor1, Actor2, Actor3, Actor4};
+
+Escenas = [| 1, 1, 0, 0, 0, 0, 15
+           | 0, 1, 1, 0, 0, 0, 8
+           | 0, 0, 1, 1, 1, 0, 6
+           | 0, 0, 0, 0, 1, 1, 15 |];
+
+Duracion = [2, 1, 2, 1, 1, 2];
+
+Disponibilidad = [| Actor1, 5
+                  | Actor2, 0
+                  | Actor3, 0
+                  | Actor4, 5 |];
+
+Evitar = [| Actor1, Actor4 |];

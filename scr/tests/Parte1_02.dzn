@@ -1,0 +1,7 @@
+ACTORES = {Actor1, Actor2, Actor3};
+
+Escenas = [| 1, 0, 1, 0, 0, 10
+           | 0, 0, 1, 0, 1, 20
+           | 0, 0, 0, 0, 0, 50 |];
+
+Duracion = [2, 3, 1, 4, 2];

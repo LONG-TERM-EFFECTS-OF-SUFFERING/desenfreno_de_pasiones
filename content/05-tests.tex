@@ -1,3 +1,92 @@
 \section{Pruebas}
 
-% TODO (Persona B): las instancias de prueba de las dos partes (ver la lista en CONTRIBUTING.md), con el óptimo exacto de cada una (scr/verificacion/optimo_exacto.py).
+Para validar la corrección de los modelos \texttt{Parte1.mzn} y \texttt{Parte2.mzn} y evaluar el desempeño de la búsqueda más allá de los datos provistos en \texttt{scr/datos/}, se construyó una batería de 17 instancias de prueba en \texttt{scr/tests/}: ocho para la Parte~1 y nueve para la Parte~2. Los valores óptimos de referencia hasta 20 escenas se verificaron de manera independiente con el verificador de programación dinámica en C (\texttt{scr/verificacion/optimo\_exacto.py}). Las instancias con más de 22 escenas (\texttt{Parte1\_08} y \texttt{Parte2\_09}) superan la memoria práctica de dicho algoritmo ($O(2^n)$) y se diseñaron para evaluar la capacidad del solver bajo el límite de tiempo estándar de 60~s.
+
+\subsection{Diseño de las instancias}
+
+La Tabla~\ref{tab:ensayos-pruebas-p1} describe las instancias diseñadas para la Parte~1, abarcando desde casos mínimos verificables a mano hasta instancias de estrés combinatorio.
+
+\begin{table}[htbp]
+    \caption{Instancias de prueba diseñadas para la Parte~1}
+    \label{tab:ensayos-pruebas-p1}
+    \small
+    \begin{tabularx}{\textwidth}{@{}lrrL@{}}
+        \toprule
+        Instancia & $n$ & $m$ & Caso que evalúa \\
+        \midrule
+        \texttt{Parte1\_01} & 1 & 2 & Caso mínimo con una sola escena (inactiva RS1 y RD2) y un actor sin escenas. \\
+        \texttt{Parte1\_02} & 5 & 3 & Dos escenas sin actores (RD1) y un actor con costo alto sin participación. \\
+        \texttt{Parte1\_03} & 6 & 3 & Dos pares de escenas idénticas en reparto y duración (RS2). \\
+        \texttt{Parte1\_04} & 8 & 5 & Instancia mixta con escena vacía, par idéntico y conflicto de esperas. \\
+        \texttt{Parte1\_05} & 12 & 6 & Instancia de tamaño intermedio para observar crecimiento de nodos. \\
+        \texttt{Parte1\_06} & 16 & 7 & Instancia grande dentro del alcance de la programación dinámica exacta. \\
+        \texttt{Parte1\_07} & 20 & 8 & Tamaño equivalente a \enquote{Desenfreno de Pasiones}, con dos escenas vacías y dos pares idénticos. \\
+        \texttt{Parte1\_08} & 25 & 9 & Instancia de estrés combinatorio ($n=25$) para evaluar el límite de 60~s. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La Tabla~\ref{tab:ensayos-pruebas-p2} detalla las nueve instancias desarrolladas para la Parte~2, cubriendo los requerimientos de disponibilidad y de pares en \texttt{Evitar}.
+
+\begin{table}[htbp]
+    \caption{Instancias de prueba diseñadas para la Parte~2}
+    \label{tab:ensayos-pruebas-p2}
+    \small
+    \begin{tabularx}{\textwidth}{@{}lrrL@{}}
+        \toprule
+        Instancia & $n$ & $m$ & Caso que evalúa \\
+        \midrule
+        \texttt{Parte2\_01} & 5 & 3 & Arreglo \texttt{Evitar = [||];} vacío y límites de disponibilidad en 0 (sin restricción). \\
+        \texttt{Parte2\_02} & 4 & 3 & Límite de disponibilidad que desplaza el óptimo sin restricciones (costo 138) al nuevo óptimo (154, compartido 2). \\
+        \texttt{Parte2\_03} & 4 & 3 & Límite estricto menor que el tiempo propio de actuación del actor ($\ell_a < D_a$, insatisfactibilidad trivial). \\
+        \texttt{Parte2\_04} & 4 & 4 & Límites individualmente factibles ($\ell_a \ge D_a$), pero contradictorios entre sí (insatisfactibilidad estructural). \\
+        \texttt{Parte2\_05} & 6 & 4 & Par en \texttt{Evitar} con estancias disjuntas en el óptimo (tiempo compartido 0). \\
+        \texttt{Parte2\_06} & 6 & 4 & Par repetido en \texttt{Evitar} para constatar que cada declaración suma de forma acumulativa. \\
+        \texttt{Parte2\_07} & 12 & 6 & Instancia mediana combinada con límites activos, \texttt{Evitar}, escenas vacías e idénticas. \\
+        \texttt{Parte2\_08} & 18 & 8 & Instancia grande con disponibilidad ajustada, contrastable con la programación dinámica. \\
+        \texttt{Parte2\_09} & 24 & 8 & Instancia de estrés ($n=24$) para explorar soluciones factibles sin demostración de optimalidad. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Resultados y análisis de verificación}
+
+La Tabla~\ref{tab:ensayos-resultados-pruebas} reporta los resultados experimentales obtenidos al ejecutar \texttt{verificacion/correr\_experimentos.py} sobre el solver Gecode con la implementación completa (\texttt{impl=7}) y la estrategia por extremos (\texttt{strategy=4}), con un límite de tiempo de 60~s por instancia.
+
+\begin{table}[htbp]
+    \caption{Verificación experimental de las pruebas (Gecode, \texttt{impl=7}, \texttt{strategy=4}, límite 60~s)}
+    \label{tab:ensayos-resultados-pruebas}
+    \small
+    \begin{tabularx}{\textwidth}{@{}lcrrrrr@{}}
+        \toprule
+        Instancia & Óptimo exacto & Estado & Costo / Comp. & Tiempo (s) & Nodos & Fallos \\
+        \midrule
+        \texttt{Parte1\_01} & 40 & óptimo & 40 & 0,003 & 1 & 0 \\
+        \texttt{Parte1\_02} & 90 & óptimo & 90 & 0,013 & 5 & 2 \\
+        \texttt{Parte1\_03} & 222 & óptimo & 222 & 0,001 & 93 & 45 \\
+        \texttt{Parte1\_04} & 367 & óptimo & 367 & 0,004 & 203 & 98 \\
+        \texttt{Parte1\_05} & 814 & óptimo & 814 & 0,172 & 12\,426 & 6\,194 \\
+        \texttt{Parte1\_06} & 1\,035 & óptimo & 1\,035 & 5,719 & 327\,103 & 163\,493 \\
+        \texttt{Parte1\_07} & 1\,398 & óptimo & 1\,398 & 29,077 & 1\,326\,527 & 663\,238 \\
+        \texttt{Parte1\_08} & N/A ($n=25$) & timeout & \text{---} & 59,718 & 5\,851\,555 & 2\,925\,769 \\
+        \midrule
+        \texttt{Parte2\_01} & 230 / 0 & óptimo & 230 / 0 & 0,001 & 41 & 20 \\
+        \texttt{Parte2\_02} & 154 / 2 & óptimo & 154 / 2 & 0,001 & 15 & 7 \\
+        \texttt{Parte2\_03} & Insatisfactible & insat & \text{---} & 0,000 & 0 & 0 \\
+        \texttt{Parte2\_04} & Insatisfactible & insat & \text{---} & 0,000 & 5 & 3 \\
+        \texttt{Parte2\_05} & 138 / 0 & óptimo & 138 / 0 & 0,001 & 35 & 14 \\
+        \texttt{Parte2\_06} & 184 / 7 & óptimo & 184 / 7 & 0,002 & 99 & 49 \\
+        \texttt{Parte2\_07} & 420 / 19 & óptimo & 420 / 19 & 0,033 & 1\,631 & 809 \\
+        \texttt{Parte2\_08} & 843 / 11 & óptimo & 843 / 11 & 4,340 & 96\,531 & 48\,256 \\
+        \texttt{Parte2\_09} & N/A ($n=24$) & sat & 1\,004 / 10 & 59,683 & 1\,411\,616 & 705\,792 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Los datos recolectados permiten formular las siguientes observaciones sobre la corrección y eficiencia del modelo:
+
+\begin{itemize}
+    \item \textbf{Consistencia total con el óptimo exacto.} En todas las instancias donde la programación dinámica pudo computar el óptimo ($n \le 20$), el modelo en MiniZinc obtuvo idéntico costo y tiempo compartido, demostrando la optimalidad con la marca final \texttt{==========}.
+    \item \textbf{Detección temprana de insatisfactibilidad.} En \texttt{Parte2\_03}, la condición $\ell_a < D_a$ fue podada directamente durante la etapa de compilación y reducción de dominios sin requerir apertura de nodos en el solver ($0$~nodos). En \texttt{Parte2\_04}, donde los límites individuales son factibles pero estructuralmente incompatibles, Gecode cerró la prueba de insatisfactibilidad en tan solo 5 nodos y 3 fallos.
+    \item \textbf{Comportamiento ante instancias de estrés.} En \texttt{Parte1\_08} ($n=25$), el espacio de búsqueda supera la capacidad de prueba exhaustiva en 60~s, explorando 5\,851\,555 nodos antes de suspender por tiempo límite. En la Parte~2, las restricciones de disponibilidad y traslape acotan más temprano el árbol: en \texttt{Parte2\_09} ($n=24$), el solver logró encontrar y propagar una solución factible de costo 1\,004 y compartido 10 tras 1\,411\,616 nodos, si bien no alcanzó a demostrar optimalidad antes de los 60~s.
+\end{itemize}
