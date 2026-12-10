@@ -17,7 +17,7 @@ Course project (_Proyecto: Planificación de los ensayos en una telenovela_) of 
 | Models `Comun.mzn`, `Parte1.mzn`, `Parte2.mzn`; checkers and experiments in `scr/verificacion/` | Person A (Brandon)  | Done    |
 | Report: introduction, Descripción del problema, Modelo, Detalles de implementación          | Person A (Brandon)  | Done    |
 | Test instances in `scr/tests/`, the interface; report: Pruebas, Interfaz                     | Person B (Santiago) | Pending |
-| Search strategies, Gecode vs Chuffed, `readme.txt`, the zip; report: La búsqueda, Análisis, Conclusiones | Person C (Alexis)   | Pending |
+| Search strategies, experiments, execution instructions, and report sections: La búsqueda, Análisis, Conclusiones | Person C (Alexis)   | Complete. Group integration and final ZIP pending. |
 
 ## Repository layout
 

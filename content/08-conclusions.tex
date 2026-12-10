@@ -1,3 +1,7 @@
 \section{Conclusiones}
 
-% TODO (Persona C).
+Los óptimos demostrados en Windows coincidieron con las referencias exactas en ambas partes. En \texttt{Desenfreno4}, Chuffed con la estrategia 2 alcanzó el costo mínimo y su tiempo compartido, pero agotó el plazo antes de completar la prueba.
+
+Con el modelo completo, solo la estrategia 4 con Chuffed demostró los óptimos de las dos instancias de 20 escenas. La prioridad por tarifas y la selección dinámica sobre posiciones dejaron varios casos sin prueba o sin solución. Con Chuffed, la estrategia 7 demostró el óptimo de \texttt{Desenfreno4}, aunque exploró más nodos que la estrategia 3.
+
+RR1 redujo de forma consistente la exploración de las instancias medianas. RS2 y RD1 redujeron el árbol donde había escenas idénticas o sin actores, respectivamente. RD2 aumentó el tiempo de búsqueda en las instancias medianas, pero permitió a Chuffed demostrar los dos óptimos de 20 escenas dentro del plazo. El balance observado depende de la instancia y del solver.

@@ -1,0 +1,29 @@
+instancia,parte,impl,estrategia,solver,estado,costo,compartido,tiempo_compilacion_s,tiempo_s,nodos,fallos,profundidad,heuristica,reinicios,diagnostico
+exp2_02,2,1,4,chuffed,sat,884,37,0.561541,59.428,171591,166531,20,orden: desde los extremos / indomain_min,67,Límite de tiempo alcanzado
+exp2_02,2,2,4,chuffed,sat,884,37,0.586055,59.402,142829,140606,20,orden: desde los extremos / indomain_min,67,Límite de tiempo alcanzado
+exp2_02,2,3,4,chuffed,sat,884,37,0.595956,59.392,150800,148235,20,orden: desde los extremos / indomain_min,67,Límite de tiempo alcanzado
+exp2_02,2,4,4,chuffed,sat,884,37,0.581805,59.405,151809,149233,20,orden: desde los extremos / indomain_min,67,Límite de tiempo alcanzado
+exp2_02,2,5,4,chuffed,sat,884,37,0.532987,59.457,151037,148472,20,orden: desde los extremos / indomain_min,67,Límite de tiempo alcanzado
+exp2_02,2,6,4,chuffed,sat,884,37,0.528941,59.461,150907,148340,20,orden: desde los extremos / indomain_min,67,Límite de tiempo alcanzado
+exp2_02,2,7,4,chuffed,optimo,880,37,0.845514,25.176,41644,39765,19,orden: desde los extremos / indomain_min,44,
+exp2_03,2,1,4,chuffed,optimo,1345,22,0.592186,0.064,1325,1011,11,orden: desde los extremos / indomain_min,33,
+exp2_03,2,2,4,chuffed,optimo,1345,22,0.603453,0.062,1103,816,11,orden: desde los extremos / indomain_min,33,
+exp2_03,2,3,4,chuffed,optimo,1345,22,0.608465,0.062,1089,802,11,orden: desde los extremos / indomain_min,33,
+exp2_03,2,4,4,chuffed,optimo,1345,22,0.58033,0.045,859,575,11,orden: desde los extremos / indomain_min,33,
+exp2_03,2,5,4,chuffed,optimo,1345,22,0.559189,0.039,719,444,11,orden: desde los extremos / indomain_min,32,
+exp2_03,2,6,4,chuffed,optimo,1345,22,0.525755,0.034,719,444,11,orden: desde los extremos / indomain_min,32,
+exp2_03,2,7,4,chuffed,optimo,1345,22,0.579644,0.062,536,405,11,orden: desde los extremos / indomain_min,12,
+exp2_04,2,1,4,chuffed,optimo,1834,17,0.492248,0.069,1206,985,11,orden: desde los extremos / indomain_min,21,
+exp2_04,2,2,4,chuffed,optimo,1834,17,0.618362,0.072,796,599,11,orden: desde los extremos / indomain_min,21,
+exp2_04,2,3,4,chuffed,optimo,1834,17,0.65756,0.061,776,578,11,orden: desde los extremos / indomain_min,21,
+exp2_04,2,4,4,chuffed,optimo,1834,17,0.629872,0.037,563,362,11,orden: desde los extremos / indomain_min,21,
+exp2_04,2,5,4,chuffed,optimo,1834,17,0.582778,0.037,563,362,11,orden: desde los extremos / indomain_min,21,
+exp2_04,2,6,4,chuffed,optimo,1834,17,0.561008,0.036,563,362,11,orden: desde los extremos / indomain_min,21,
+exp2_04,2,7,4,chuffed,optimo,1834,17,0.65838,0.097,621,539,11,orden: desde los extremos / indomain_min,5,
+exp2_05,2,1,4,chuffed,optimo,1104,21,0.525598,0.140,1479,1440,10,orden: desde los extremos / indomain_min,2,
+exp2_05,2,2,4,chuffed,optimo,1104,21,0.531223,0.090,979,954,9,orden: desde los extremos / indomain_min,2,
+exp2_05,2,3,4,chuffed,optimo,1104,21,0.559535,0.093,966,942,9,orden: desde los extremos / indomain_min,2,
+exp2_05,2,4,4,chuffed,optimo,1104,21,0.571071,0.058,614,574,9,orden: desde los extremos / indomain_min,4,
+exp2_05,2,5,4,chuffed,optimo,1104,21,0.541881,0.042,462,417,10,orden: desde los extremos / indomain_min,5,
+exp2_05,2,6,4,chuffed,optimo,1104,21,0.546488,0.025,226,203,9,orden: desde los extremos / indomain_min,2,
+exp2_05,2,7,4,chuffed,optimo,1104,21,0.661949,0.036,168,156,9,orden: desde los extremos / indomain_min,1,

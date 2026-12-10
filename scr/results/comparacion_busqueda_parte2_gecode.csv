@@ -1,0 +1,36 @@
+instancia,parte,impl,estrategia,solver,estado,costo,compartido,tiempo_compilacion_s,tiempo_s,nodos,fallos,profundidad,heuristica,reinicios,diagnostico
+Desenfreno4,2,7,1,gecode,sat,932,45,0.662378,59.3289,423604,211783,58,por defecto del solver,0,Límite de tiempo alcanzado
+Desenfreno4,2,7,2,gecode,sat,946,49,0.663401,59.3266,380587,190267,61,orden: cronológico / indomain_min,0,Límite de tiempo alcanzado
+Desenfreno4,2,7,3,gecode,sat,946,49,0.634687,59.3556,378052,188999,61,orden: first_fail / indomain_min,0,Límite de tiempo alcanzado
+Desenfreno4,2,7,4,gecode,sat,995,53,0.638628,59.3529,473223,236582,57,orden: desde los extremos / indomain_min,0,Límite de tiempo alcanzado
+Desenfreno4,2,7,5,gecode,sat,1179,43,0.705756,59.2848,520321,260153,42,pos: prioridad por tarifas / indomain_min,0,Límite de tiempo alcanzado
+Desenfreno4,2,7,6,gecode,timeout,,,0.709536,59.2785,598257,299121,40,pos: dom_w_deg / indomain_min,0,Límite de tiempo alcanzado
+Desenfreno4,2,7,7,gecode,sat,1149,51,0.744865,59.2425,398832,193740,61,orden: first_fail / indomain_min / restart_luby(32),1083,Límite de tiempo alcanzado
+exp2_03,2,7,1,gecode,optimo,1345,22,0.609843,0.339487,5789,2885,22,por defecto del solver,0,
+exp2_03,2,7,2,gecode,optimo,1345,22,0.657251,0.533051,9472,4726,19,orden: cronológico / indomain_min,0,
+exp2_03,2,7,3,gecode,optimo,1345,22,0.623217,0.294071,5088,2533,19,orden: first_fail / indomain_min,0,
+exp2_03,2,7,4,gecode,optimo,1345,22,0.582652,0.255559,5331,2654,21,orden: desde los extremos / indomain_min,0,
+exp2_03,2,7,5,gecode,optimo,1345,22,0.570617,2.95683,52213,26098,20,pos: prioridad por tarifas / indomain_min,0,
+exp2_03,2,7,6,gecode,optimo,1345,22,0.556328,1.0537,17285,8633,17,pos: dom_w_deg / indomain_min,0,
+exp2_03,2,7,7,gecode,optimo,1345,22,0.609793,2.38247,44529,22023,19,orden: first_fail / indomain_min / restart_luby(32),139,
+exp2_04,2,7,1,gecode,optimo,1834,17,0.622238,1.10267,15579,7784,24,por defecto del solver,0,
+exp2_04,2,7,2,gecode,optimo,1834,17,0.606368,0.667206,9187,4583,22,orden: cronológico / indomain_min,0,
+exp2_04,2,7,3,gecode,optimo,1834,17,0.590664,0.423499,6375,3177,22,orden: first_fail / indomain_min,0,
+exp2_04,2,7,4,gecode,optimo,1834,17,0.588619,0.40614,6435,3213,23,orden: desde los extremos / indomain_min,0,
+exp2_04,2,7,5,gecode,optimo,1834,17,0.594533,11.3251,98375,49184,20,pos: prioridad por tarifas / indomain_min,0,
+exp2_04,2,7,6,gecode,optimo,1834,17,0.595641,11.7825,99654,49818,22,pos: dom_w_deg / indomain_min,0,
+exp2_04,2,7,7,gecode,optimo,1834,17,0.629961,2.7585,42475,20872,22,orden: first_fail / indomain_min / restart_luby(32),139,
+exp2_05,2,7,1,gecode,optimo,1104,21,0.58781,0.182772,2281,1138,24,por defecto del solver,0,
+exp2_05,2,7,2,gecode,optimo,1104,21,0.588364,0.139035,1833,915,19,orden: cronológico / indomain_min,0,
+exp2_05,2,7,3,gecode,optimo,1104,21,0.571145,0.108176,1375,686,19,orden: first_fail / indomain_min,0,
+exp2_05,2,7,4,gecode,optimo,1104,21,0.609187,0.142701,1671,835,23,orden: desde los extremos / indomain_min,0,
+exp2_05,2,7,5,gecode,optimo,1104,21,0.587679,0.366026,4023,2010,18,pos: prioridad por tarifas / indomain_min,0,
+exp2_05,2,7,6,gecode,optimo,1104,21,0.580899,0.301549,3559,1777,15,pos: dom_w_deg / indomain_min,0,
+exp2_05,2,7,7,gecode,optimo,1104,21,0.583381,1.08378,12331,6049,19,orden: first_fail / indomain_min / restart_luby(32),66,
+exp2_06,2,7,1,gecode,insat,,,0.580813,,,,,por defecto del solver,,
+exp2_06,2,7,2,gecode,insat,,,0.605624,,,,,orden: cronológico / indomain_min,,
+exp2_06,2,7,3,gecode,insat,,,0.599697,,,,,orden: first_fail / indomain_min,,
+exp2_06,2,7,4,gecode,insat,,,0.530614,,,,,orden: desde los extremos / indomain_min,,
+exp2_06,2,7,5,gecode,insat,,,0.522094,,,,,pos: prioridad por tarifas / indomain_min,,
+exp2_06,2,7,6,gecode,insat,,,0.50637,,,,,pos: dom_w_deg / indomain_min,,
+exp2_06,2,7,7,gecode,insat,,,0.519812,,,,,orden: first_fail / indomain_min / restart_luby(32),,

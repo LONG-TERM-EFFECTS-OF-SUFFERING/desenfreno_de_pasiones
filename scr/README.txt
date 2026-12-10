@@ -8,8 +8,10 @@ INTEGRANTES
 
 REQUISITOS
   MiniZinc 2.9 o superior (paquete completo, que incluye Gecode y Chuffed).
-  Probado con MiniZinc 2.9.3 y Gecode 6.3.0.
-  La carpeta verificacion/ usa además Python 3 con numpy, y gcc para dp_exacto.c.
+  Los experimentos de results/ se ejecutaron en Windows con MiniZinc 2.9.7,
+  Gecode 6.3.0 y Chuffed 0.13.2.
+  correr_experimentos.py usa Python 3 y la biblioteca estándar. Los verificadores
+  independientes de verificacion/ usan además NumPy y gcc para dp_exacto.c.
 
 ARCHIVOS
   Comun.mzn                  Parte común de los dos modelos: parámetros, variables, R1-R4,
@@ -53,23 +55,33 @@ ARCHIVOS
                              experimentos/ con impl 1-7 y strategy 4, 60 s por corrida.
   verificacion/resultados/desenfreno_600s_parte1.csv, desenfreno_600s_parte2.csv
                              Desenfreno con impl 6 y 7 y strategy 4, 600 s por corrida.
+  results/                   CSV de los experimentos de búsqueda en Windows, con un
+                             archivo por parte y solver para cada uno de los tres lotes:
+                               piloto_busqueda_*.csv (28 corridas)
+                               comparacion_busqueda_*.csv (168 corridas)
+                               ablacion_windows_*.csv (112 corridas)
 
 CÓMO EJECUTAR LOS MODELOS
-  Los comandos se ejecutan desde esta carpeta. Los modelos tienen dos parámetros de
-  experimentación, opcionales, que se pasan con -D:
+  Desde la raíz del repositorio, ejecutar cd scr. En PowerShell (Windows) y en
+  Bash (Linux), comprobar que minizinc --version y minizinc --solvers funcionan y
+  que aparecen gecode y chuffed. El ejecutor también necesita minizinc en PATH.
+  En Windows se puede comprobar con Get-Command minizinc y python --version.
+  En Linux se puede usar command -v minizinc y python3 --version.
+  Los parámetros opcionales se pasan con -D:
     impl      = qué implementación de las restricciones usar (por defecto 7)
     strategy  = qué estrategia de búsqueda usar (por defecto 4)
+    usar_dom_w_deg = selector de strategy 6 (por defecto true)
 
-  minizinc --solver gecode Parte1.mzn datos/Trivial1.dzn
-  minizinc --solver gecode Parte2.mzn datos/Trivial2.dzn
-  minizinc --solver gecode -s -i --time-limit 60000 Parte1.mzn datos/Desenfreno2.dzn -D "impl=7;strategy=4"
+  minizinc --solver gecode -s --time-limit 60000 Parte1.mzn datos/Trivial1.dzn -D "impl=7;strategy=4"
+  minizinc --solver gecode -s --time-limit 60000 Parte2.mzn datos/Trivial2.dzn -D "impl=7;strategy=4"
+  minizinc --solver chuffed -s --time-limit 60000 Parte1.mzn datos/Trivial1.dzn -D "impl=7;strategy=4"
+  minizinc --solver chuffed -s --time-limit 60000 Parte2.mzn datos/Trivial2.dzn -D "impl=7;strategy=4"
 
   -s imprime las estadísticas (nodes, failures, peakDepth, solveTime, flatTime).
   -i imprime cada solución que mejora a la anterior; sin -i solo se imprime la mejor.
   "----------" termina cada solución; solo "==========" al final indica que el solver
   terminó y demostró que la última es óptima.
-  --time-limit 60000 detiene la búsqueda a los 60 s; Gecode no demuestra el óptimo de
-  Desenfreno en 60 s (con impl 7 lo demuestra en unos 90 s).
+  --time-limit 60000 da 60 s a MiniZinc, incluida la compilación.
   -o salida.txt escribe la salida en un archivo de texto.
   Parte2.mzn imprime en la salida de errores un aviso de MiniZinc por cada fila de
   Disponibilidad (conversión implícita de un actor en número); no afecta el resultado.
@@ -86,6 +98,27 @@ CÓMO EJECUTAR LOS MODELOS
   strategy 2 = cronológica: posiciones de la primera a la última (input_order, indomain_min)
   strategy 3 = first_fail / indomain_min sobre el orden
   strategy 4 = desde los extremos: posiciones 1, n, 2, n-1, ... (input_order, indomain_min)
+  strategy 5 = escenas con actores costosos primero. Ordena las escenas por la suma
+               decreciente de las tarifas de sus actores que pueden esperar (tienen
+               varias escenas propias y alguna ajena). Desempata por número de escena.
+               Decide pos en ese orden, con la menor posición disponible primero.
+               Fijar pronto esas posiciones puede revelar esperas caras y ayudar a
+               subir la cota inferior del costo.
+  strategy 6 = dom_w_deg / indomain_min sobre pos en Gecode. Prioriza dominios
+               pequeños en relación con el peso de las restricciones ligadas a fallos.
+               Chuffed 0.13.2 no admite dom_w_deg: pasar usar_dom_w_deg=false para
+               usar first_fail sobre pos y concentrarse en las escenas con menos
+               posiciones posibles. Al invocar MiniZinc directamente se pasa el
+               parámetro con -D. correr_experimentos.py lo añade para Chuffed.
+  strategy 7 = first_fail / indomain_min sobre el orden, con restart_luby(32) en los
+               dos solvers. Conserva la ramificación de strategy 3 y reinicia tras
+               presupuestos de 32, 32, 64, 32, ... fallos. Los reinicios permiten
+               volver a la raíz con la cota del objetivo mejorada o con conflictos
+               aprendidos en Chuffed. También pueden repetir trabajo.
+
+  minizinc --solver gecode -s Parte1.mzn datos/Trivial1.dzn -D "strategy=6"
+  minizinc --solver chuffed -s Parte2.mzn datos/Trivial2.dzn -D "strategy=6;usar_dom_w_deg=false"
+  minizinc --solver chuffed -s Parte2.mzn datos/Trivial2.dzn -D "strategy=7"
 
   Formato de datos (el del enunciado):
     ACTORES        enumeración con los nombres de los actores;
@@ -97,7 +130,70 @@ CÓMO EJECUTAR LOS MODELOS
     Evitar         (Parte 2) una fila por par de actores que conviene que coincidan lo menos
                    posible; puede estar vacío: Evitar = [||];
 
-CÓMO REPETIR LA VERIFICACIÓN Y LOS EXPERIMENTOS (desde verificacion/)
+CÓMO REPRODUCIR LOS 12 CSV DE RESULTS/ (desde scr/)
+  Los bloques ejecutan los lotes en secuencia para respetar el máximo global de
+  dos corridas a la vez. Cada corrida tiene un presupuesto de 60 s. Usan una
+  carpeta nueva, results/reproduccion, para proteger los CSV de referencia.
+  Si ya existe, elegir un nombre nuevo antes de repetir. Los patrones de archivos
+  van entre comillas para que el ejecutor los expanda en ambos sistemas.
+
+  Windows (PowerShell):
+
+    $salida = 'results/reproduccion'
+    if (Test-Path -LiteralPath $salida) { throw "Ya existe $salida" }
+    New-Item -ItemType Directory -Path $salida | Out-Null
+    foreach ($solver in 'gecode','chuffed') {
+      python verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 1 "$salida/piloto_busqueda_parte1_$solver.csv" 7 '1,2,3,4,5,6,7' datos/Trivial1.dzn
+      if ($LASTEXITCODE -ne 0) { throw 'Falló el piloto de Parte 1' }
+      python verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 2 "$salida/piloto_busqueda_parte2_$solver.csv" 7 '1,2,3,4,5,6,7' datos/Trivial2.dzn
+      if ($LASTEXITCODE -ne 0) { throw 'Falló el piloto de Parte 2' }
+      python verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 1 "$salida/comparacion_busqueda_parte1_$solver.csv" 7 '1,2,3,4,5,6,7' datos/Desenfreno2.dzn 'verificacion/experimentos/exp1_0[3-8].dzn'
+      if ($LASTEXITCODE -ne 0) { throw 'Falló la comparación de Parte 1' }
+      python verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 2 "$salida/comparacion_busqueda_parte2_$solver.csv" 7 '1,2,3,4,5,6,7' datos/Desenfreno4.dzn 'verificacion/experimentos/exp2_0[3-6].dzn'
+      if ($LASTEXITCODE -ne 0) { throw 'Falló la comparación de Parte 2' }
+      python verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 1 "$salida/ablacion_windows_parte1_$solver.csv" '1,2,3,4,5,6,7' 4 'verificacion/experimentos/exp1_0[2367].dzn'
+      if ($LASTEXITCODE -ne 0) { throw 'Falló la ablación de Parte 1' }
+      python verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 2 "$salida/ablacion_windows_parte2_$solver.csv" '1,2,3,4,5,6,7' 4 'verificacion/experimentos/exp2_0[2-5].dzn'
+      if ($LASTEXITCODE -ne 0) { throw 'Falló la ablación de Parte 2' }
+    }
+
+  Linux (Bash):
+
+    (
+      set -e
+      salida=results/reproduccion
+      mkdir "$salida"
+      for solver in gecode chuffed; do
+        python3 verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 1 "$salida/piloto_busqueda_parte1_$solver.csv" 7 1,2,3,4,5,6,7 datos/Trivial1.dzn
+        python3 verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 2 "$salida/piloto_busqueda_parte2_$solver.csv" 7 1,2,3,4,5,6,7 datos/Trivial2.dzn
+        python3 verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 1 "$salida/comparacion_busqueda_parte1_$solver.csv" 7 1,2,3,4,5,6,7 datos/Desenfreno2.dzn 'verificacion/experimentos/exp1_0[3-8].dzn'
+        python3 verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 2 "$salida/comparacion_busqueda_parte2_$solver.csv" 7 1,2,3,4,5,6,7 datos/Desenfreno4.dzn 'verificacion/experimentos/exp2_0[3-6].dzn'
+        python3 verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 1 "$salida/ablacion_windows_parte1_$solver.csv" 1,2,3,4,5,6,7 4 'verificacion/experimentos/exp1_0[2367].dzn'
+        python3 verificacion/correr_experimentos.py "--solver=$solver" --limite=60 --hilos=2 2 "$salida/ablacion_windows_parte2_$solver.csv" 1,2,3,4,5,6,7 4 'verificacion/experimentos/exp2_0[2-5].dzn'
+      done
+    )
+
+  Estados del CSV: optimo (prueba de optimalidad), sat (solución factible sin
+  prueba), insat (prueba de insatisfacibilidad), timeout (límite sin solución)
+  y error (fallo de ejecución o salida no concluyente sin evidencia del límite).
+  El CSV conserva los valores de la última solución impresa, la heurística,
+  los nodos, fallos, profundidad, reinicios, tiempos y el diagnóstico disponible.
+  Las estadísticas ausentes quedan vacías. Un error de corrida queda registrado y
+  el ejecutor termina con código 1 al cerrar el lote. Los tiempos y los resultados
+  al límite pueden variar entre equipos y versiones de los solvers. Los tiempos
+  y nombres de los CSV de referencia corresponden a Windows.
+
+  Los óptimos exactos están en verificacion/resultados/optimos_experimentos.csv.
+  Trivial1, Trivial2, Desenfreno2 y Desenfreno4 corresponden a exp1_01, exp2_01,
+  exp1_02 y exp2_02, respectivamente. En la Parte 2 se compara primero el costo y
+  luego el tiempo compartido. Igualar la referencia en estado sat indica que se
+  alcanzó el valor exacto, con la prueba de optimalidad todavía pendiente.
+
+VERIFICACIÓN INDEPENDIENTE Y EXPERIMENTOS HISTÓRICOS (desde verificacion/)
+  Estos comandos históricos usan las rutas originales y pueden sobrescribir datos
+  o resultados de Brandon. Para repetirlos, usar una copia separada del proyecto.
+  Se documentan con la sintaxis de Linux. En PowerShell se puede llamar a Python
+  como python y poner entre comillas los patrones que recibe correr_experimentos.py.
   gcc -O2 -o dp_exacto dp_exacto.c
   python3 verificar_optimo.py 1 150 2026 resultados/verificacion_parte1.csv
   python3 verificar_optimo.py 2 150 2027 resultados/verificacion_parte2.csv
@@ -110,8 +206,9 @@ CÓMO REPETIR LA VERIFICACIÓN Y LOS EXPERIMENTOS (desde verificacion/)
   python3 optimo_exacto.py 1 ../datos/Desenfreno2.dzn
   python3 optimo_exacto.py 2 ../datos/Desenfreno4.dzn
 
-  Las dos corridas de 600 s se hicieron a la vez, una en cada núcleo. correr_experimentos.py
-  usa por defecto 60 s por corrida y dos corridas a la vez; registra el estado (optimo, sat,
-  insat o timeout), el costo y el tiempo compartido de la última solución, los tiempos de
-  compilación y de búsqueda, y los nodos, fallos y profundidad. Los tiempos, y los nodos y
-  el costo de las corridas que llegan al límite, dependen del equipo.
+  Los dos lotes históricos de 600 s se ejecutaron a la vez, uno en cada núcleo.
+
+INFORME
+  Desde la raíz del repositorio, ejecutar latexmk para generar build/main.pdf.
+  Se necesita una distribución de LaTeX con latexmk, Biber, apa7 y biblatex-apa
+  (por ejemplo, TeX Live completo). El directorio build/ se excluye de Git.
