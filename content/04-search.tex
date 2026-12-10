@@ -1,4 +1,17 @@
 \section{La búsqueda}
 
-% TODO (Persona C): al menos tres anotaciones además de la búsqueda por defecto, en las dos partes, elegidas con el parámetro strategy, y la comparación entre Gecode y Chuffed.
-% Nota de la Persona A: Comun.mzn (sección 8) ya define las estrategias 1 a 4. Detalles de implementación cita la estrategia 4, que usan todas las corridas de scr/verificacion/resultados/; si cambia su número o su definición, ese texto se actualiza junto con la Persona A.
+Ambas partes seleccionan la anotación de búsqueda mediante \texttt{strategy}. Las estrategias se apoyan en las dos vistas de R1: $o_k$ indica qué escena ocupa la posición $k$, y $\pi_s$ indica en qué posición se ensaya la escena $s$. Las estrategias 2 a 7 usan \texttt{int\_search} con \texttt{indomain\_min}. Así, para cada variable seleccionada se prueba primero su menor valor disponible, que corresponde al número de escena en $o_k$ y al número de posición en $\pi_s$.
+
+\textbf{Estrategia 1 (búsqueda por defecto).} La anotación \texttt{seq\_search} con una lista vacía deja la selección de variables y valores al solver. Sirve de referencia dentro de cada solver.
+
+\textbf{Estrategia 2 (orden cronológico).} Aplica \texttt{input\_order} a $(o_1,\ldots,o_n)$. Construir primero un prefijo del ensayo permite propagar sus duraciones y la información sobre el inicio de las estancias.
+
+\textbf{Estrategia 3 (dominio mínimo).} Usa \texttt{first\_fail} sobre $o$. Selecciona la posición con menos escenas disponibles en ese momento para que las decisiones más restringidas puedan revelar antes una incompatibilidad.
+
+\textbf{Estrategia 4 (desde los extremos).} Usa \texttt{input\_order} sobre las posiciones $1,n,2,n-1,\ldots$. Construye simultáneamente un prefijo y un sufijo del ensayo. Las decisiones en ambos extremos pueden restringir la primera y la última aparición de los actores y hacer intervenir pronto a RS1. Es la estrategia por defecto del modelo.
+
+\textbf{Estrategia 5 (tarifas).} Aplica \texttt{input\_order} a las variables $\pi_s$, ordenadas por la suma decreciente de las tarifas $c_a$ de los actores que participan en $s$ y cumplen $1<n_a<n$. Estos actores tienen al menos dos escenas propias y alguna ajena, por lo que pueden acumular espera. Los empates se resuelven por número de escena. La intención es fijar pronto las posiciones que pueden revelar esperas costosas y elevar la cota inferior de $Z$.
+
+\textbf{Estrategia 6 (selección dinámica sobre posiciones).} En Gecode se usa \texttt{dom\_w\_deg} sobre $\pi$. La selección prioriza dominios pequeños en relación con el peso asociado a las restricciones que han producido fallos. Chuffed 0.13.2 sustituye esa anotación por \texttt{input\_order} si se le pasa directamente. En los experimentos se configuró \texttt{usar\_dom\_w\_deg=false} para elegir de forma explícita \texttt{first\_fail} sobre $\pi$. El identificador 6 corresponde, por tanto, a heurísticas distintas en ambos solvers. En Chuffed se distingue de la estrategia 3 por las variables que selecciona.
+
+\textbf{Estrategia 7 (reinicios).} Combina la ramificación de la estrategia 3 con \texttt{restart\_luby(32)} en una anotación \texttt{seq\_search}. La secuencia fija presupuestos de fallos de $32,32,64,32,\ldots$ antes de volver a la raíz. Un reinicio puede aprovechar una mejor cota del objetivo y, en Chuffed, las restricciones aprendidas a partir de conflictos. Con la misma selección de variables y valores, también se pueden recorrer de nuevo ramas ya visitadas. Los dos solvers admitieron esta configuración.

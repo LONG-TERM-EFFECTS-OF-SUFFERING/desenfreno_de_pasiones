@@ -20,6 +20,9 @@
 %   2 = cronológica: llena las posiciones de la primera a la última (input_order, indomain_min)
 %   3 = first_fail / indomain_min sobre el orden
 %   4 = desde los extremos: posiciones 1, n, 2, n-1, ... (input_order, indomain_min)
+%   5 = primero las escenas con mayor suma de tarifas de actores que pueden esperar
+%   6 = dom_w_deg sobre pos (Gecode); en Chuffed, pasar usar_dom_w_deg=false
+%   7 = first_fail / indomain_min sobre el orden, con reinicios de Luby
 % Los dos parámetros son opcionales: se cambian con -D, p. ej. -D "impl=1;strategy=3".
 % =====================================================================
 
@@ -77,13 +80,11 @@ constraint assert(forall(a in ACTORES)(costo[a] >= 0), "El costo de cada actor d
 constraint assert(forall(s in ESCENAS)(Duracion[s] >= 1), "La duración de cada escena debe ser >= 1");
 
 % ---------------------------------------------------------------------
-% 2. PARÁMETROS DE EXPERIMENTACIÓN (opcionales; se pasan con -D "impl=..;strategy=..")
+% 2. SELECCIÓN DE LA IMPLEMENTACIÓN (opcional; se pasa con -D "impl=..")
 % ---------------------------------------------------------------------
 opt int: impl;
-opt int: strategy;
-int: implF     = if occurs(impl)     then deopt(impl)     else 7 endif;
-int: strategyF = if occurs(strategy) then deopt(strategy) else 4 endif;
-constraint assert(implF in 1..7 /\ strategyF in 1..4, "impl debe estar en 1..7 y strategy en 1..4");
+int: implF = if occurs(impl) then deopt(impl) else 7 endif;
+constraint assert(implF in 1..7, "impl debe estar en 1..7");
 
 % ---------------------------------------------------------------------
 % 3. VARIABLES (cada una con el dominio más ajustado que permiten los datos)
@@ -212,9 +213,30 @@ array[VECINAS] of var int: cYX = [ sum(a in ACTIVOS)(costo[a] * tYX[k, a]) | k i
 % ---------------------------------------------------------------------
 % 8. ESTRATEGIAS DE BÚSQUEDA (las usa el solve de cada parte)
 % ---------------------------------------------------------------------
+opt int: strategy;
+int: strategyF = if occurs(strategy) then deopt(strategy) else 4 endif;
+constraint assert(strategyF in 1..7, "strategy debe estar en 1..7");
+
+% Chuffed 0.13.2 no admite dom_w_deg. Con false se usa first_fail sobre pos.
+opt bool: usar_dom_w_deg;
+ann: selectorConflictos = if usar_dom_w_deg default true then dom_w_deg else first_fail endif;
+
 array[1..n] of int: extremos = [ if k mod 2 = 1 then (k + 1) div 2 else n + 1 - k div 2 endif | k in 1..n ];
+
+% Solo pueden esperar los actores que tienen varias escenas propias y alguna ajena.
+% sort_by es estable: a igual suma de tarifas, va primero la escena de menor número.
+array[ESCENAS] of int: tarifaConEspera =
+  [ sum(a in ACTIVOS where 1 < nEsc[a] /\ nEsc[a] < n /\ s in escenasDe[a])(costo[a])
+  | s in ESCENAS ];
+array[ESCENAS] of int: escenasPrioritarias =
+  sort_by([ s | s in ESCENAS ], [ -tarifaConEspera[s] | s in ESCENAS ]);
+
 ann: busqueda =
   if strategyF = 2 then int_search(orden, input_order, indomain_min)
   elseif strategyF = 3 then int_search(orden, first_fail, indomain_min)
   elseif strategyF = 4 then int_search([ orden[extremos[k]] | k in 1..n ], input_order, indomain_min)
+  elseif strategyF = 5 then int_search([ pos[s] | s in escenasPrioritarias ], input_order, indomain_min)
+  elseif strategyF = 6 then int_search(pos, selectorConflictos, indomain_min)
+  % Los límites de fallos de Luby (32, 32, 64, 32, ...) crecen sin cota.
+  elseif strategyF = 7 then seq_search([int_search(orden, first_fail, indomain_min), restart_luby(32)])
   else seq_search([]) endif;          % estrategia 1: búsqueda por defecto del solver

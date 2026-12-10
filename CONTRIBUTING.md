@@ -40,7 +40,7 @@ These come from Person A's model ([`content/02-model.tex`](content/02-model.tex)
 - **`.dzn` format.** The professor's, unchanged: `ACTORES`, `Escenas`, `Duracion`, and in Part 2 `Disponibilidad` and `Evitar`. Every instance uses exactly these. `Parte1.mzn` rejects files that have `Disponibilidad` or `Evitar`.
 - **Output.** Exactly the format of `Trivial1.dzn` and `Trivial2.dzn`: `Orden de las Escenas: [...]`, `Costo: ...` and, in Part 2, `Tiempo Compartido: ...`. The interface parses these lines.
 - **`impl` 1–7** (default 7). Each adds one element to the previous one (Table `tab:ensayos-impl`): 1 R1–R4 (and R5–R6), 2 + RR1, 3 + RR2, 4 + RS1, 5 + RS2, 6 + RD1, 7 + RD2.
-- **`strategy` 1–4** (default 4): 1 the solver's default, 2 positions left to right, 3 `first_fail`, 4 from both ends. Person A's text cites strategy 4, used in every run in `scr/verificacion/resultados/`. Person C adds new strategies as 5, 6… and keeps 1–4, or updates A's text together with A.
+- **`strategy` 1–7** (default 4): 1 the solver's default, 2 positions left to right, 3 `first_fail`, 4 from both ends, 5 scenes with the highest tariffs of actors who can wait first, 6 `dom_w_deg` on `pos` (Chuffed has no `dom_w_deg`: pass `usar_dom_w_deg=false` for `first_fail` on `pos`), 7 strategy 3 with Luby restarts. Person A's text cites strategy 4, used in every run in `scr/verificacion/resultados/`.
 - **Interpretations.** The shared time is the sum, over the pairs of `Evitar`, of the time both actors are on set; an availability limit counts the actor's whole stay, waiting included. The professor's `Trivial2.dzn` answer (cost 450, shared time 6) matches both; under the other reading of the limit it would be 431. Still to be confirmed with the professor.
 
 ## Report files

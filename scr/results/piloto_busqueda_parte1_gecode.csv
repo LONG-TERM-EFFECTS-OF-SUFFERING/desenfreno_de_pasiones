@@ -1,0 +1,8 @@
+instancia,parte,impl,estrategia,solver,estado,costo,compartido,tiempo_compilacion_s,tiempo_s,nodos,fallos,profundidad,heuristica,reinicios,diagnostico
+Trivial1,1,7,1,gecode,optimo,255,,0.510881,0.0008888,19,8,5,por defecto del solver,0,
+Trivial1,1,7,2,gecode,optimo,255,,0.512993,0.0004902,7,3,4,orden: cronológico / indomain_min,0,
+Trivial1,1,7,3,gecode,optimo,255,,0.511394,0.0004828,7,3,4,orden: first_fail / indomain_min,0,
+Trivial1,1,7,4,gecode,optimo,255,,0.519684,0.0008098,23,10,5,orden: desde los extremos / indomain_min,0,
+Trivial1,1,7,5,gecode,optimo,255,,0.501296,0.0009706,33,15,4,pos: prioridad por tarifas / indomain_min,0,
+Trivial1,1,7,6,gecode,optimo,255,,0.495452,0.00045,7,3,4,pos: dom_w_deg / indomain_min,0,
+Trivial1,1,7,7,gecode,optimo,255,,0.485328,0.0007233,16,3,4,orden: first_fail / indomain_min / restart_luby(32),2,

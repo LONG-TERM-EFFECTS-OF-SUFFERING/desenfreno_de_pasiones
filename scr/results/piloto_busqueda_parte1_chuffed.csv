@@ -1,0 +1,8 @@
+instancia,parte,impl,estrategia,solver,estado,costo,compartido,tiempo_compilacion_s,tiempo_s,nodos,fallos,profundidad,heuristica,reinicios,diagnostico
+Trivial1,1,7,1,chuffed,optimo,255,,0.526003,0.001,7,3,5,por defecto del solver,1,
+Trivial1,1,7,2,chuffed,optimo,255,,0.533729,0.000,5,1,5,orden: cronológico / indomain_min,1,
+Trivial1,1,7,3,chuffed,optimo,255,,0.529876,0.001,11,3,5,orden: first_fail / indomain_min,2,
+Trivial1,1,7,4,chuffed,optimo,255,,0.517811,0.001,13,6,5,orden: desde los extremos / indomain_min,2,
+Trivial1,1,7,5,chuffed,optimo,255,,0.524466,0.001,15,10,5,pos: prioridad por tarifas / indomain_min,1,
+Trivial1,1,7,6,chuffed,optimo,255,,0.514421,0.001,5,1,5,pos: first_fail / indomain_min,1,
+Trivial1,1,7,7,chuffed,optimo,255,,0.495223,0.001,11,3,5,orden: first_fail / indomain_min / restart_luby(32),2,

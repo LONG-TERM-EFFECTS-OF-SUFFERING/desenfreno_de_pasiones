@@ -180,7 +180,7 @@ class AplicacionEnsayos(tk.Tk):
 
         ttk.Label(fila2, text="strategy:").pack(side="left")
         self.var_strat = tk.IntVar(value=4)
-        ttk.Combobox(fila2, textvariable=self.var_strat, values=list(range(1, 5)), width=3, state="readonly").pack(
+        ttk.Combobox(fila2, textvariable=self.var_strat, values=list(range(1, 8)), width=3, state="readonly").pack(
             side="left", padx=(4, 12)
         )
 
@@ -261,14 +261,18 @@ class AplicacionEnsayos(tk.Tk):
             messagebox.showerror("Parámetro inválido", "El límite de tiempo debe ser un entero positivo.")
             return
 
+        solver = self.var_solver.get().strip() or "gecode"
+        datos = f"impl={self.var_impl.get()};strategy={self.var_strat.get()}"
+        if solver == "chuffed" and self.var_strat.get() == 6:
+            datos += ";usar_dom_w_deg=false"  # Chuffed no admite dom_w_deg (ver Comun.mzn)
         cmd = [
             "minizinc",
-            "--solver", self.var_solver.get().strip() or "gecode",
+            "--solver", solver,
             "-s",
             "--time-limit", str(limite_ms),
             modelo,
             self.ruta_dzn,
-            "-D", f"impl={self.var_impl.get()};strategy={self.var_strat.get()}",
+            "-D", datos,
         ]
         if self.var_intermedias.get():
             cmd.insert(3, "-i")
@@ -293,6 +297,11 @@ class AplicacionEnsayos(tk.Tk):
                 errors="replace",
             )
             res = parsear_salida_minizinc(proc.stdout, parte)
+            if proc.returncode != 0 and res["estado"] == "timeout":
+                # Sin solución y con código de error: es un fallo de MiniZinc, no un límite de tiempo.
+                lineas = proc.stderr.strip().splitlines()
+                error = next((l for l in lineas if l.startswith("Error")), lineas[-1] if lineas else "")
+                res = {"estado": "error", "mensaje": error or f"minizinc terminó con código {proc.returncode}"}
             res["parte"] = parte
             res["returncode"] = proc.returncode
             res["stderr"] = proc.stderr

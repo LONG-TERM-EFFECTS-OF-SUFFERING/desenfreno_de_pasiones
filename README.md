@@ -16,8 +16,9 @@ Course project (_Proyecto: Planificación de los ensayos en una telenovela_) of 
 | -------------------------------------------------------------------------------------------- | ------------------- | ------- |
 | Models `Comun.mzn`, `Parte1.mzn`, `Parte2.mzn`; checkers and experiments in `scr/verificacion/` | Person A (Brandon)  | Done    |
 | Report: introduction, Descripción del problema, Modelo, Detalles de implementación          | Person A (Brandon)  | Done    |
-| Test instances in `scr/tests/`, the interface; report: Pruebas, Interfaz                     | Person B (Santiago) | Done |
-| Search strategies, Gecode vs Chuffed, `readme.txt`, the zip; report: La búsqueda, Análisis, Conclusiones | Person C (Alexis)   | Pending |
+| Test instances in `scr/tests/`, the interface; report: Pruebas, Interfaz                     | Person B (Santiago) | Done    |
+| Search strategies, Gecode vs Chuffed, `readme.txt`; report: La búsqueda, Análisis, Conclusiones | Person C (Alexis)   | Done    |
+| Integration and the delivery zip                                                             | Person A (Brandon)  | Done    |
 
 ## Repository layout
 
@@ -33,10 +34,12 @@ Course project (_Proyecto: Planificación de los ensayos en una telenovela_) of 
 │   ├── Comun.mzn                shared core of both parts (not run on its own)
 │   ├── Parte1.mzn               Part 1 model
 │   ├── Parte2.mzn               Part 2 model: Part 1 + availability and shared time
-│   ├── README.txt               files and how to run them (Spanish, part of the delivery)
+│   ├── README.txt               files and how to run them (Spanish, the delivery's readme.txt)
+│   ├── interfaz.py              graphical interface (tkinter): open a .dzn, run, save the .txt, draw the schedule
 │   ├── datos/                   the professor's .dzn files, unchanged
-│   ├── tests/                   Person B's test instances (not created yet)
-│   └── verificacion/            Person A's checkers and experiments: scripts, experimentos/, resultados/
+│   ├── tests/                   the 17 test instances (Parte1_01..08, Parte2_01..09)
+│   ├── results/                 CSVs of the tests and of the search experiments (Pruebas, Análisis)
+│   └── verificacion/            exact checkers and the model's experiments: scripts, experimentos/, resultados/
 ├── build/                       LaTeX output (gitignored)
 └── dist/                        delivery zip (gitignored)
 ```
@@ -44,7 +47,7 @@ Course project (_Proyecto: Planificación de los ensayos en una telenovela_) of 
 ## Requirements
 
 - MiniZinc 2.9 or later, full bundle (includes Gecode and Chuffed). Tested with MiniZinc 2.9.3, Gecode 6.3.0 and Chuffed 0.13.2.
-- Python 3 with numpy, and gcc, for the scripts in `scr/verificacion/`.
+- Python 3 (with tkinter for `scr/interfaz.py`), plus numpy and gcc for the exact checkers in `scr/verificacion/`.
 - A LaTeX distribution with `latexmk`, `biber`, `apa7` and `biblatex-apa`. A full TeX Live install has all of them.
 - Optional: VS Code with LaTeX Workshop, which builds, formats and lints on save.
 
@@ -64,8 +67,14 @@ python3 verificacion/optimo_exacto.py 1 datos/Desenfreno2.dzn   # costo 871
 python3 verificacion/optimo_exacto.py 2 datos/Desenfreno4.dzn   # costo 880, compartido 37
 
 # Every instance x impl x strategy into a CSV: part, CSV, impls, strategies, instances
-mkdir -p results
-python3 verificacion/correr_experimentos.py 1 results/Parte1_gecode.csv 7 1,2,3,4 tests/Parte1_*.dzn
+# (the Part 1 tests: compare with the committed results/tests_parte1_gecode.csv; scr/README.txt has every batch)
+python3 verificacion/correr_experimentos.py 1 results/tests_parte1_local.csv 7 4 'tests/Parte1_*.dzn'
+
+# Strategy 6 with Chuffed needs usar_dom_w_deg=false (Chuffed has no dom_w_deg)
+minizinc --solver chuffed -s Parte2.mzn datos/Trivial2.dzn -D "strategy=6;usar_dom_w_deg=false"
+
+# The interface
+python3 interfaz.py
 
 cd ..
 
@@ -75,7 +84,19 @@ grep -E '^!|undefined' build/main.log   # must print nothing
 latexmk -C                              # removes the build output
 ```
 
-`scr/README.txt` lists what `impl` and `strategy` mean and how to repeat every run in Person A's sections.
+`scr/README.txt` lists what `impl` and `strategy` mean and how to repeat every run in the report.
+
+The delivery zip, `dist/2125974-2223878-2225625-Proyecto-PPR-2026-II.zip`, follows Taller 2: `readme.txt` (from `scr/README.txt`), `InformeProyecto.pdf` (from `build/main.pdf`) and the tracked contents of `scr/`. Build it from a clean, committed tree after `latexmk`:
+
+```sh
+Z=2125974-2223878-2225625-Proyecto-PPR-2026-II
+rm -rf dist && mkdir -p "dist/$Z"
+git archive HEAD:scr | tar -x -C "dist/$Z"
+mv "dist/$Z/README.txt" "dist/$Z/readme.txt"
+cp build/main.pdf "dist/$Z/InformeProyecto.pdf"
+(cd "dist/$Z" && zip -qr "../$Z.zip" .)
+unzip -l "dist/$Z.zip"                  # readme.txt, InformeProyecto.pdf, the .mzn, datos/, tests/, ...
+```
 
 ## Open items
 
